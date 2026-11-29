@@ -1,5 +1,5 @@
-// Pantalla principal de «Vía»: vista de conducción con semáforo, paneles de
-// gasolina y gasto energético, y controles de recorrido.
+// Pantalla principal de «Vía»: vista de conducción con semáforo, panel de
+// gasto energético y controles de recorrido.
 //
 // El fondo es un mapa 3D low poly navegable (lib/mapa_low_poly.dart): se mueve,
 // acerca, gira e inclina con los dedos, dibuja la ruta elegida con sus
@@ -172,11 +172,11 @@ class MobilityPage extends StatefulWidget {
 
 class _MobilityPageState extends State<MobilityPage> {
   // --- Estado de la interfaz y del modo demo -------------------------------
-  // octane: octanaje elegido. route: valor del selector de recorrido.
+  // route: valor del selector de recorrido.
   // phase/seconds: ciclo local del semáforo (0 verde, 1 amarillo, 2 rojo).
   // efficiency: consumo de referencia del vehículo, en L/100 km.
-  // expandedPanel: id de la tarjeta desplegada ('fuel', 'energy' o null).
-  int octane = 95, route = 0, phase = 0, seconds = 24;
+  // expandedPanel: id de la tarjeta desplegada ('energy' o null).
+  int route = 0, phase = 0, seconds = 24;
   double efficiency = 7.5;
   bool navigating = false;
   bool overhead = false;
@@ -968,12 +968,6 @@ class _MobilityPageState extends State<MobilityPage> {
         Positioned(top: 196, left: 40, right: 40, child: viewSelector()),
         Positioned(
           top: sideTop,
-          left: 10,
-          width: panelWidth,
-          child: fuelPanel(),
-        ),
-        Positioned(
-          top: sideTop,
           right: 10,
           width: panelWidth,
           child: energyPanel(),
@@ -1369,63 +1363,6 @@ class _MobilityPageState extends State<MobilityPage> {
     );
   }
 
-  /// Panel de gasolina: elige 93, 95 o 97 octanos. Es informativo; el octanaje
-  /// no cambia el consumo calculado.
-  Widget fuelPanel() => expandablePanel(
-    id: 'fuel',
-    icon: Icons.local_gas_station_outlined,
-    title: 'Gasolina',
-    value: '$octane oct.',
-    details: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final value in [93, 95, 97])
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: SizedBox(
-              height: 36,
-              child: OutlinedButton(
-                key: Key('octane-$value'),
-                onPressed: () => setState(() {
-                  octane = value;
-                  expandedPanel = null;
-                }),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  foregroundColor: octane == value ? yellow : subdued,
-                  backgroundColor: octane == value
-                      ? yellow.withValues(alpha: .12)
-                      : Colors.transparent,
-                  side: BorderSide(
-                    color: octane == value ? yellow : const Color(0xFF454A53),
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: Semantics(
-                  selected: octane == value,
-                  label: 'Gasolina $value octanos',
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('$value', style: const TextStyle(fontSize: 14)),
-                      Icon(
-                        octane == value
-                            ? Icons.check_circle
-                            : Icons.circle_outlined,
-                        size: 12,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-
   /// Panel de gasto energético: litros estimados, distancia, equivalente en kWh
   /// (8,9 kWh/L, supuesto ilustrativo) y consumo de referencia ajustable.
   Widget energyPanel() => expandablePanel(
@@ -1522,7 +1459,7 @@ class _MobilityPageState extends State<MobilityPage> {
                   },
                 ),
                 const Text(
-                  'Estimación por distancia y consumo. El octanaje no cambia el rendimiento. Equivalencia ilustrativa: 8,9 kWh/L.',
+                  'Estimación por distancia y consumo. Equivalencia ilustrativa: 8,9 kWh/L.',
                   style: TextStyle(fontSize: 12, color: subdued, height: 1.5),
                 ),
                 const SizedBox(height: 16),

@@ -28,8 +28,7 @@ Sobre el mapa:
 - **Cámara**: «Conducción» (cerca, inclinada y mirando hacia donde avanza el usuario) o «Desde arriba» (cenital,
   con el norte arriba).
 - **Ubicación** (indicador del encabezado): «Exacta», «≈ 500 m» o «Sin ubicación». Tocarlo permite cambiarla.
-- **Gasolina** (tarjeta izquierda): elige 93, 95 o 97 octanos. Es informativo; no cambia el consumo.
-- **Gasto energético** (tarjeta derecha): litros estimados, distancia, equivalente en kWh y consumo de referencia,
+- **Gasto energético** (tarjeta lateral): litros estimados, distancia, equivalente en kWh y consumo de referencia,
   que se ajusta con «Ajustar» entre 4 y 14 L/100 km.
 - **Recorrido** (abajo): selector de destino, botón para proponer una ruta, tiempo estimado e
   «Iniciar / Finalizar recorrido».
@@ -70,7 +69,7 @@ Providencia → Apoquindo); en calles fuera de ella el panel muestra «Sin semá
 ### Proponer una ruta
 
 1. Toca el ícono de camino junto al selector de recorrido.
-2. El origen viene puesto en tu ubicación (o en Plaza de Armas si no se conoce). Fija el destino, y si quieres hasta 3 paradas:
+2. El origen viene puesto en tu ubicación (o en Plaza de Armas si no se conoce). Fija el destino (la ruta va directo de A a B, sin paradas intermedias):
    - buscando por nombre (Enter o la lupa), con resultados limitados al Gran Santiago;
    - o tocando el mapa, y la app le pone nombre al punto.
 3. Con origen y destino listos, la ruta se calcula sola. Elige entre la más rápida y sus alternativas.
@@ -158,7 +157,7 @@ flutter test
 Hay 28 pruebas:
 
 - **Diseño:** los controles caben en pantallas de 320×568, 360×640, 390×844 y 1440×1000.
-- **Paneles:** gasolina, consumo, cámara y ciclo del semáforo.
+- **Paneles:** consumo, cámara y ciclo del semáforo.
 - **Modo en vivo:** con una API simulada, incluidos los casos límite: sin semáforo en la ruta, semáforo apagado,
   cuenta regresiva estimada y finalizar mientras se crea el viaje.
 - **Proponer rutas:**
@@ -188,7 +187,7 @@ Las pruebas no usan internet: las respuestas de los servicios son simuladas.
 | `lib/rutas_osm.dart` | Búsqueda de lugares y rutas vía backend, y los modelos `Lugar`, `Paso` y `RutaPropuesta` |
 | `lib/ubicacion.dart` | GPS del celular (`geolocator`) detrás de la interfaz `FuenteUbicacion`: preferencia exacta o por rango, permiso del sistema y ajuste a la cuadrícula |
 | `lib/permiso_ubicacion.dart` | Hoja «¿Cómo quieres compartir tu ubicación?» |
-| `lib/proponer_ruta.dart` | Pantalla «Proponer ruta»: paradas, búsqueda, alternativas y selector de paleta |
+| `lib/proponer_ruta.dart` | Pantalla «Proponer ruta»: origen y destino, búsqueda, alternativas y selector de paleta |
 | `lib/mapa_low_poly.dart` | Mapa 3D low poly (MapLibre + OpenFreeMap): estilo, tres paletas, rutas, paradas, semáforos, marcador de posición con su zona y cámara que sigue |
 | `test/widget_test.dart` | Pruebas de diseño, paneles y modo en vivo |
 | `test/rutas_test.dart` | Pruebas de proponer rutas |
@@ -215,6 +214,7 @@ Cada clase y función tiene un comentario que explica qué hace y por qué.
 | 5-nov-2026 | Gabriel Cárdenas | Los destinos de la simulación también se dibujan en el mapa: `GET /v1/simulacion/destinos` trae el trazado que sigue el vehículo simulado y los semáforos que cruza, así que al elegir un destino se ve la línea de la ruta y, durante el viaje simulado, el próximo semáforo con su color |
 
 | 25-nov-2026 | Benjamín Quiroz (con Claude) | «Simular recorrido»: una ruta propuesta la recorre un auto de la simulación de A a B. Panel «Ajustes de simulación» con velocidad (1x, 3x, 5x) y horario (valle, punta mañana, punta tarde). El botón de recentrar va siempre sobre el panel de recorrido y, en pantallas anchas, Proponer ruta y los paneles se abren dentro del marco de teléfono. Requiere la simulación y el backend de la rama `simular-ruta-ab` |
+| 29-nov-2026 | Benjamín Quiroz (con Claude) | Se quitan el panel «Gasolina» (octanaje), que no se usaba, y la opción «Parada» de Proponer ruta: la ruta va directo de A a B. Queda solo el panel «Gasto energético» |
 
 ## Limitaciones conocidas y pendientes
 

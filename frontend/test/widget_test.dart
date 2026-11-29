@@ -44,7 +44,6 @@ void main() {
       final scene = tester.getRect(find.byKey(const Key('driving-view')));
       for (final key in [
         'traffic-panel',
-        'fuel-panel',
         'energy-panel',
         'route-controls',
         'view-selector',
@@ -61,13 +60,10 @@ void main() {
           reason: '$key must be inside scene',
         );
       }
-      final fuel = tester.getRect(find.byKey(const Key('fuel-panel')));
       final energy = tester.getRect(find.byKey(const Key('energy-panel')));
       final signal = tester.getRect(find.byKey(const Key('traffic-panel')));
       final controls = tester.getRect(find.byKey(const Key('route-controls')));
-      expect(fuel.right, lessThan(energy.left));
-      expect(signal.bottom, lessThan(fuel.top));
-      expect(fuel.bottom, lessThan(controls.top));
+      expect(signal.bottom, lessThan(energy.top));
       expect(energy.bottom, lessThan(controls.top));
       expect(scene.width, lessThanOrEqualTo(430));
       expect(find.byType(SingleChildScrollView), findsNothing);
@@ -76,7 +72,7 @@ void main() {
     });
   }
 
-  testWidgets('Mobile fuel, route, consumption and traffic controls work', (
+  testWidgets('Mobile route, consumption and traffic controls work', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -85,14 +81,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(_app());
     expect(find.text('0.36 L'), findsOneWidget);
-    expect(find.byKey(const Key('octane-97')), findsNothing);
-    await tester.tap(find.byKey(const Key('fuel-toggle')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('octane-97')));
-    await tester.pumpAndSettle();
-    expect(find.text('97 oct.'), findsOneWidget);
-    expect(find.byKey(const Key('octane-97')), findsNothing);
-    expect(find.text('0.36 L'), findsOneWidget);
+    expect(find.byKey(const Key('fuel-panel')), findsNothing);
+    expect(find.textContaining('oct.'), findsNothing);
     await tester.tap(find.byKey(const Key('route-selector')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Forestal · 6,2 km').last);
@@ -132,17 +122,9 @@ void main() {
       await tester.tap(find.byKey(const Key('view-above')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('main-map')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('fuel-toggle')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('octane-93')), findsOneWidget);
       final controls = tester.getRect(find.byKey(const Key('route-controls')));
-      expect(
-        tester.getRect(find.byKey(const Key('fuel-panel'))).bottom,
-        lessThan(controls.top),
-      );
       await tester.tap(find.byKey(const Key('energy-toggle')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('octane-93')), findsNothing);
       expect(find.text('Equivalente'), findsOneWidget);
       expect(
         tester.getRect(find.byKey(const Key('energy-panel'))).bottom,

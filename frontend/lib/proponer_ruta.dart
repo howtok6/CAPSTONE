@@ -15,8 +15,8 @@ abstract final class ProponerRutaPageEstado {
   static void reiniciarPaleta() => ultimaPaleta = PaletaMapa.noche;
 }
 
-/// Pantalla donde el usuario arma su propia ruta: elige origen, paradas y
-/// destino (buscando o tocando el mapa 3D low poly), compara las alternativas
+/// Pantalla donde el usuario arma su propia ruta: elige origen y destino
+/// (buscando o tocando el mapa 3D low poly), compara las alternativas
 /// y devuelve la elegida con `Navigator.pop`. El origen parte en la ubicación
 /// del usuario si se conoce.
 class ProponerRutaPage extends StatefulWidget {
@@ -46,8 +46,7 @@ class ProponerRutaPage extends StatefulWidget {
 }
 
 class _ProponerRutaPageState extends State<ProponerRutaPage> {
-  static const maxParadas = 5; // origen + 3 intermedias + destino
-  // paradas: origen, intermedias y destino; null = aún sin elegir.
+  // paradas: origen (A) y destino (B); null = aún sin elegir.
   // editando: índice de la parada que se llenará con la próxima búsqueda o
   // toque en el mapa. alternativas/elegida: rutas de OSRM y la seleccionada.
   late final buscador = widget.buscador ?? BuscadorLugares();
@@ -65,12 +64,8 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
   String? aviso;
   int _version = 0; // descarta respuestas de consultas ya reemplazadas
 
-  /// Nombre de la posición [i] en la lista: «origen», «parada n» o «destino».
-  String etiqueta(int i) => i == 0
-      ? 'origen'
-      : i == paradas.length - 1
-      ? 'destino'
-      : 'parada $i';
+  /// Nombre de la posición [i] en la lista: «origen» o «destino».
+  String etiqueta(int i) => i == 0 ? 'origen' : 'destino';
 
   /// Kilómetros con coma decimal, como se escribe en Chile (4,2).
   static String km(double valor) =>
@@ -163,25 +158,8 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
     }
   }
 
-  /// Agrega una parada vacía antes del destino y la deja lista para editar.
-  void agregarParada() => cambiarParadas(() {
-    paradas.insert(paradas.length - 1, null);
-    editando = paradas.length - 2;
-  });
-
-  /// Quita la parada intermedia [i] y recalcula si las demás están completas.
-  void quitarParada(int i) {
-    cambiarParadas(() {
-      paradas.removeAt(i);
-      editando = paradas.contains(null)
-          ? paradas.indexOf(null)
-          : paradas.length - 1;
-    });
-    if (!paradas.contains(null)) calcular();
-  }
-
-  /// De arriba hacia abajo: paradas, búsqueda, resultados, mapa y panel con las
-  /// alternativas y los botones.
+  /// De arriba hacia abajo: origen y destino, búsqueda, resultados, mapa y
+  /// panel con las alternativas y el botón.
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -208,7 +186,7 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
     ),
   );
 
-  /// Lista de paradas (A, 1, 2…, B). Tocar una la deja como la que se edita.
+  /// Origen (A) y destino (B). Tocar una la deja como la que se edita.
   Widget listaParadas() => Container(
     margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
     padding: const EdgeInsets.symmetric(vertical: 4),
@@ -241,15 +219,6 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
                       ),
                     ),
                   ),
-                  if (i > 0 && i < paradas.length - 1)
-                    IconButton(
-                      key: Key('remove-stop-$i'),
-                      tooltip: 'Quitar parada',
-                      visualDensity: VisualDensity.compact,
-                      iconSize: 16,
-                      onPressed: () => quitarParada(i),
-                      icon: const Icon(Icons.close, color: subdued),
-                    ),
                 ],
               ),
             ),
@@ -258,7 +227,7 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
     ),
   );
 
-  /// Círculo con la letra o número de la parada; se usa en la lista y en el mapa.
+  /// Círculo con la letra A o B; se usa en la lista y en el mapa.
   Widget marcador(int i, bool activo) {
     final extremo = i == 0 || i == paradas.length - 1;
     return Container(
@@ -392,8 +361,8 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
     ),
   );
 
-  /// Panel inferior: aviso o ayuda, alternativas para elegir y los botones
-  /// «Parada» y «Proponer ruta».
+  /// Panel inferior: aviso o ayuda, alternativas para elegir y el botón
+  /// «Proponer ruta».
   Widget panelInferior() => Container(
     padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
     color: const Color(0xFF11151D),
@@ -461,33 +430,20 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
                 style: TextStyle(fontSize: 11, color: subdued),
               ),
             ),
-          Row(
-            children: [
-              OutlinedButton.icon(
-                key: const Key('add-stop'),
-                onPressed: paradas.length < maxParadas ? agregarParada : null,
-                icon: const Icon(Icons.add_location_alt_outlined, size: 16),
-                label: const Text('Parada', style: TextStyle(fontSize: 12)),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton.icon(
-                  key: const Key('confirm-route'),
-                  onPressed: alternativas.isEmpty
-                      ? null
-                      : () => Navigator.pop(context, alternativas[elegida]),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: yellow,
-                    foregroundColor: const Color(0xFF161A21),
-                  ),
-                  icon: const Icon(Icons.check, size: 17),
-                  label: const Text(
-                    'Proponer ruta',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-            ],
+          FilledButton.icon(
+            key: const Key('confirm-route'),
+            onPressed: alternativas.isEmpty
+                ? null
+                : () => Navigator.pop(context, alternativas[elegida]),
+            style: FilledButton.styleFrom(
+              backgroundColor: yellow,
+              foregroundColor: const Color(0xFF161A21),
+            ),
+            icon: const Icon(Icons.check, size: 17),
+            label: const Text(
+              'Proponer ruta',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),
