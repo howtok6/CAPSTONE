@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'hora_salida.dart';
 import 'main.dart' show subdued, surface, yellow;
 import 'mapa_low_poly.dart';
 import 'rutas_osm.dart';
@@ -63,6 +64,15 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
   bool cargando = false;
   String? aviso;
   int _version = 0; // descarta respuestas de consultas ya reemplazadas
+
+  /// Hora del viaje: la del teléfono salvo que el usuario elija otra.
+  HoraViaje hora = const HoraViaje.ahora();
+
+  /// Cambia la hora del viaje y, si ya hay origen y destino, recalcula.
+  void cambiarHora(HoraViaje nueva) {
+    setState(() => hora = nueva);
+    if (!paradas.contains(null)) calcular();
+  }
 
   /// Nombre de la posición [i] en la lista: «origen» o «destino».
   String etiqueta(int i) => i == 0 ? 'origen' : 'destino';
@@ -140,7 +150,11 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
     final version = ++_version;
     setState(() => cargando = true);
     try {
-      final rutas = await enrutador.calcular(paradas.cast<Lugar>());
+      final rutas = await enrutador.calcular(
+        paradas.cast<Lugar>(),
+        salida: hora.salida,
+        llegada: hora.llegada,
+      );
       if (!mounted || version != _version) return;
       setState(() {
         alternativas = rutas;
@@ -372,6 +386,10 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: BotonHoraSalida(hora: hora, alCambiar: cambiarHora),
+          ),
           if (aviso != null || alternativas.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -417,14 +435,20 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
             ),
           // Por qué se recomienda y qué cambiaría con semáforos adaptativos,
           // según la simulación del eje para la hora de salida.
-          if (alternativas.isNotEmpty && alternativas[elegida].estimacion != null)
+          if (alternativas.isNotEmpty &&
+              (alternativas[elegida].estimacion != null ||
+                  alternativas[elegida].salida != null))
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 [
+                  // La recomendada ya dice en su motivo a qué hora salir.
+                  if (alternativas[elegida].salida != null &&
+                      alternativas[elegida].motivo.isEmpty)
+                    'Sal a las ${HoraViaje.hhmm(alternativas[elegida].salida!)}',
                   if (alternativas[elegida].motivo.isNotEmpty)
                     alternativas[elegida].motivo,
-                  alternativas[elegida].estimacion!.resumen,
+                  ?alternativas[elegida].estimacion?.resumen,
                 ].join('\n'),
                 key: const Key('route-estimate'),
                 style: TextStyle(fontSize: 11, color: subdued),

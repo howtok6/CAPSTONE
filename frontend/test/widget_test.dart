@@ -20,6 +20,7 @@ http.Response _json(Object cuerpo, [int status = 200]) => http.Response.bytes(
 /// La app con mapa y GPS falsos (MapLibre y geolocator son nativos).
 Widget _app({ViaApi? api, MapaFalso? mapa}) => MaterialApp(
   home: MobilityPage(
+    recorridosDemo: true,
     api: api,
     ubicacion: sinGps(),
     constructorMapa: (mapa ?? MapaFalso()).construir,
@@ -42,12 +43,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(_app());
       final scene = tester.getRect(find.byKey(const Key('driving-view')));
-      for (final key in [
-        'traffic-panel',
-        'energy-panel',
-        'route-controls',
-        'view-selector',
-      ]) {
+      for (final key in ['traffic-panel', 'route-controls']) {
         final rect = tester.getRect(find.byKey(Key(key)));
         expect(
           scene.contains(rect.topLeft),
@@ -60,11 +56,9 @@ void main() {
           reason: '$key must be inside scene',
         );
       }
-      final energy = tester.getRect(find.byKey(const Key('energy-panel')));
       final signal = tester.getRect(find.byKey(const Key('traffic-panel')));
       final controls = tester.getRect(find.byKey(const Key('route-controls')));
-      expect(signal.bottom, lessThan(energy.top));
-      expect(energy.bottom, lessThan(controls.top));
+      expect(signal.bottom, lessThan(controls.top));
       expect(scene.width, lessThanOrEqualTo(430));
       expect(find.byType(SingleChildScrollView), findsNothing);
       expect(tester.takeException(), isNull);
@@ -72,34 +66,19 @@ void main() {
     });
   }
 
-  testWidgets('Mobile route, consumption and traffic controls work', (
-    tester,
-  ) async {
+  testWidgets('Mobile route and traffic controls work', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(_app());
-    expect(find.text('0.36 L'), findsOneWidget);
     expect(find.byKey(const Key('fuel-panel')), findsNothing);
     expect(find.textContaining('oct.'), findsNothing);
     await tester.tap(find.byKey(const Key('route-selector')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Forestal · 6,2 km').last);
     await tester.pumpAndSettle();
-    expect(find.text('0.47 L'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('energy-toggle')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('adjust-consumption')));
-    await tester.pumpAndSettle();
-    await tester.drag(
-      find.byKey(const Key('efficiency-slider')),
-      const Offset(60, 0),
-    );
-    await tester.pump();
-    await tester.tap(find.text('Listo'));
-    await tester.pumpAndSettle();
-    expect(find.text('0.47 L'), findsNothing);
+    expect(find.text('Forestal · 6,2 km'), findsWidgets);
     await tester.tap(find.text('Iniciar recorrido'));
     await tester.pump();
     expect(find.text('Recorrido en curso · Demo'), findsOneWidget);
@@ -111,7 +90,7 @@ void main() {
   });
 
   testWidgets(
-    'Camera switching preserves route and expandable controls on small phones',
+    'No camera selector or energy panel; the driving map stays on small phones',
     (tester) async {
       tester.view.physicalSize = const Size(320, 568);
       tester.view.devicePixelRatio = 1;
@@ -119,24 +98,17 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(_app());
       expect(find.byKey(const Key('main-map')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('view-above')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('main-map')), findsOneWidget);
-      final controls = tester.getRect(find.byKey(const Key('route-controls')));
-      await tester.tap(find.byKey(const Key('energy-toggle')));
-      await tester.pumpAndSettle();
-      expect(find.text('Equivalente'), findsOneWidget);
-      expect(
-        tester.getRect(find.byKey(const Key('energy-panel'))).bottom,
-        lessThan(controls.top),
-      );
-      await tester.tap(find.byKey(const Key('view-driving')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('main-map')), findsOneWidget);
-      expect(find.text('0.36 L'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('energy-toggle')));
-      await tester.pumpAndSettle();
-      expect(find.text('Equivalente'), findsNothing);
+      for (final key in [
+        'view-selector',
+        'view-above',
+        'view-driving',
+        'energy-panel',
+        'adjust-consumption',
+      ]) {
+        expect(find.byKey(Key(key)), findsNothing, reason: '$key was removed');
+      }
+      expect(find.text('Gasto energético'), findsNothing);
+      expect(find.text('Desde arriba'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },
@@ -289,7 +261,9 @@ void main() {
         return http.Response('', 204);
       });
       await tester.pumpWidget(
-        _app(api: ViaApi(baseUrl: 'http://api.test', client: cliente)),
+        _app(
+          api: ViaApi(baseUrl: 'http://api.test', client: cliente),
+        ),
       );
       await tester.pump();
       await tester.tap(find.text('Iniciar recorrido'));
@@ -377,7 +351,9 @@ void main() {
       return http.Response('', 204);
     });
     await tester.pumpWidget(
-      _app(api: ViaApi(baseUrl: 'http://api.test', client: cliente)),
+      _app(
+        api: ViaApi(baseUrl: 'http://api.test', client: cliente),
+      ),
     );
     await tester.pump();
 
@@ -414,7 +390,11 @@ void main() {
       switch ('${req.method} ${req.url.path}') {
         case 'GET /v1/simulacion/destinos':
           return _json([
-            {'ruta': 0, 'nombre': 'Av. General Bustamante', 'distancia_km': 1.7},
+            {
+              'ruta': 0,
+              'nombre': 'Av. General Bustamante',
+              'distancia_km': 1.7,
+            },
           ]);
         case 'GET /v1/simulacion/ajustes':
           return _json({
@@ -430,8 +410,12 @@ void main() {
       MaterialApp(
         builder: (context, child) => MarcoTelefono(child: child!),
         home: MobilityPage(
+          recorridosDemo: true,
           api: ViaApi(baseUrl: 'http://api.test', client: cliente),
-          buscador: BuscadorLugares(baseUrl: 'http://api.test', client: cliente),
+          buscador: BuscadorLugares(
+            baseUrl: 'http://api.test',
+            client: cliente,
+          ),
           enrutador: Enrutador(baseUrl: 'http://api.test', client: cliente),
           ubicacion: sinGps(),
           constructorMapa: MapaFalso().construir,
@@ -449,7 +433,10 @@ void main() {
         r.right <= marco.right + .5 &&
         r.top >= marco.top - .5 &&
         r.bottom <= marco.bottom + .5;
-    expect(dentro(tester.getRect(find.byKey(const Key('driving-view')))), isTrue);
+    expect(
+      dentro(tester.getRect(find.byKey(const Key('driving-view')))),
+      isTrue,
+    );
 
     // El panel de ajustes se abre dentro del marco, no a lo ancho de Chrome.
     await tester.tap(find.byKey(const Key('sim-settings')));
@@ -474,138 +461,149 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Ajustes de simulación: velocidad y horario antes del recorrido', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final cambios = <Map<String, dynamic>>[];
-    var ajustes = <String, dynamic>{
-      'velocidad': 5.0,
-      'perfil': 'eod_punta_tarde',
-      'perfiles': ['eod_punta_tarde', 'eod_valle'],
-      'lista': true,
-    };
-    var consultasReiniciando = 0;
-    final cliente = MockClient((req) async {
-      switch ('${req.method} ${req.url.path}') {
-        case 'GET /v1/simulacion/destinos':
-          return _json([
-            {'ruta': 0, 'nombre': 'Av. General Bustamante', 'distancia_km': 1.7},
-          ]);
-        case 'GET /v1/simulacion/ajustes':
-          // Tras un cambio de horario, la primera consulta aún reinicia.
-          if (ajustes['lista'] == false && consultasReiniciando++ > 0) {
-            ajustes = {...ajustes, 'lista': true};
-          }
-          return _json(ajustes);
-        case 'POST /v1/simulacion/ajustes':
-          final c = jsonDecode(req.body) as Map<String, dynamic>;
-          cambios.add(c);
-          ajustes = {
-            ...ajustes,
-            if (c['velocidad'] != null) 'velocidad': c['velocidad'],
-            if (c['perfil'] != null) ...{'perfil': c['perfil'], 'lista': false},
-          };
-          return _json(ajustes);
-        case 'POST /v1/viajes':
-          return _json({
-            'id': 'v1',
-            'modo': 'simulado',
-            'estado': 'esperando',
-            'destino': 'Av. General Bustamante',
-          }, 201);
-        case 'GET /v1/viajes/v1':
-          return _json({
-            'id': 'v1',
-            'modo': 'simulado',
-            'estado': 'esperando',
-            'destino': 'Av. General Bustamante',
-          });
-      }
-      return http.Response('', 204);
-    });
-    await tester.pumpWidget(
-      _app(api: ViaApi(baseUrl: 'http://api.test', client: cliente)),
-    );
-    await tester.pump();
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('Ajustes de simulación'), findsOneWidget);
-    expect(find.text('5x · Punta tarde'), findsOneWidget);
-    // El botón de recentrar queda encima del panel de recorrido, sin taparlo.
-    expect(
-      tester.getRect(find.byKey(const Key('recenter'))).bottom,
-      lessThanOrEqualTo(
-        tester.getRect(find.byKey(const Key('route-controls'))).top,
-      ),
-    );
+  testWidgets(
+    'Ajustes de simulación: velocidad y horario antes del recorrido',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final cambios = <Map<String, dynamic>>[];
+      var ajustes = <String, dynamic>{
+        'velocidad': 5.0,
+        'perfil': 'eod_punta_tarde',
+        'perfiles': ['eod_punta_tarde', 'eod_valle'],
+        'lista': true,
+      };
+      var consultasReiniciando = 0;
+      final cliente = MockClient((req) async {
+        switch ('${req.method} ${req.url.path}') {
+          case 'GET /v1/simulacion/destinos':
+            return _json([
+              {
+                'ruta': 0,
+                'nombre': 'Av. General Bustamante',
+                'distancia_km': 1.7,
+              },
+            ]);
+          case 'GET /v1/simulacion/ajustes':
+            // Tras un cambio de horario, la primera consulta aún reinicia.
+            if (ajustes['lista'] == false && consultasReiniciando++ > 0) {
+              ajustes = {...ajustes, 'lista': true};
+            }
+            return _json(ajustes);
+          case 'POST /v1/simulacion/ajustes':
+            final c = jsonDecode(req.body) as Map<String, dynamic>;
+            cambios.add(c);
+            ajustes = {
+              ...ajustes,
+              if (c['velocidad'] != null) 'velocidad': c['velocidad'],
+              if (c['perfil'] != null) ...{
+                'perfil': c['perfil'],
+                'lista': false,
+              },
+            };
+            return _json(ajustes);
+          case 'POST /v1/viajes':
+            return _json({
+              'id': 'v1',
+              'modo': 'simulado',
+              'estado': 'esperando',
+              'destino': 'Av. General Bustamante',
+            }, 201);
+          case 'GET /v1/viajes/v1':
+            return _json({
+              'id': 'v1',
+              'modo': 'simulado',
+              'estado': 'esperando',
+              'destino': 'Av. General Bustamante',
+            });
+        }
+        return http.Response('', 204);
+      });
+      await tester.pumpWidget(
+        _app(
+          api: ViaApi(baseUrl: 'http://api.test', client: cliente),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Ajustes de simulación'), findsOneWidget);
+      expect(find.text('5x · Punta tarde'), findsOneWidget);
+      // El botón de recentrar queda encima del panel de recorrido, sin taparlo.
+      expect(
+        tester.getRect(find.byKey(const Key('recenter'))).bottom,
+        lessThanOrEqualTo(
+          tester.getRect(find.byKey(const Key('route-controls'))).top,
+        ),
+      );
 
-    await tester.tap(find.byKey(const Key('sim-settings')));
-    await tester.pumpAndSettle();
-    expect(find.text('Velocidad'), findsOneWidget);
-    expect(find.text('1x'), findsOneWidget);
-    expect(find.text('3x'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('sim-settings')));
+      await tester.pumpAndSettle();
+      expect(find.text('Velocidad'), findsOneWidget);
+      expect(find.text('1x'), findsOneWidget);
+      expect(find.text('3x'), findsOneWidget);
 
-    // La velocidad se aplica al instante.
-    await tester.tap(find.byKey(const Key('velocidad-3')));
-    await tester.pumpAndSettle();
-    expect(cambios.last, {'velocidad': 3.0});
+      // La velocidad se aplica al instante.
+      await tester.tap(find.byKey(const Key('velocidad-3')));
+      await tester.pumpAndSettle();
+      expect(cambios.last, {'velocidad': 3.0});
 
-    // Punta mañana usa los datos de punta tarde: no reinicia la simulación.
-    await tester.tap(find.byKey(const Key('horario-punta_manana')));
-    await tester.pumpAndSettle();
-    expect(cambios, hasLength(1));
-    expect(find.text('Usa los datos de punta tarde'), findsOneWidget);
+      // Punta mañana usa los datos de punta tarde: no reinicia la simulación.
+      await tester.tap(find.byKey(const Key('horario-punta_manana')));
+      await tester.pumpAndSettle();
+      expect(cambios, hasLength(1));
+      expect(find.text('Usa los datos de punta tarde'), findsOneWidget);
 
-    // Valle sí cambia el perfil y reinicia la simulación.
-    await tester.tap(find.byKey(const Key('horario-valle')));
-    await tester.pump();
-    await tester.pump();
-    expect(cambios.last, {'perfil': 'eod_valle'});
-    expect(
-      find.text('Reiniciando la simulación con el nuevo horario…'),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const Key('sim-settings-close')));
-    await tester.pumpAndSettle();
-    expect(find.text('Reiniciando…'), findsOneWidget);
+      // Valle sí cambia el perfil y reinicia la simulación.
+      await tester.tap(find.byKey(const Key('horario-valle')));
+      await tester.pump();
+      await tester.pump();
+      expect(cambios.last, {'perfil': 'eod_valle'});
+      expect(
+        find.text('Reiniciando la simulación con el nuevo horario…'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('sim-settings-close')));
+      await tester.pumpAndSettle();
+      expect(find.text('Reiniciando…'), findsOneWidget);
 
-    // Mientras se reinicia no se puede iniciar un recorrido simulado.
-    await tester.tap(find.text('Iniciar recorrido'));
-    await tester.pump();
-    expect(find.text('Iniciar recorrido'), findsOneWidget);
-    expect(
-      find.text('La simulación está cambiando de horario: espera unos segundos'),
-      findsOneWidget,
-    );
-    ScaffoldMessenger.of(
-      tester.element(find.text('Iniciar recorrido')),
-    ).removeCurrentSnackBar();
+      // Mientras se reinicia no se puede iniciar un recorrido simulado.
+      await tester.tap(find.text('Iniciar recorrido'));
+      await tester.pump();
+      expect(find.text('Iniciar recorrido'), findsOneWidget);
+      expect(
+        find.text(
+          'La simulación está cambiando de horario: espera unos segundos',
+        ),
+        findsOneWidget,
+      );
+      ScaffoldMessenger.of(tester.element(find.text('Iniciar recorrido')))
+          .removeCurrentSnackBar();
 
-    // El reloj consulta hasta que la simulación queda lista.
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump();
-    expect(find.text('3x · Valle'), findsOneWidget);
+      // El reloj consulta hasta que la simulación queda lista.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(find.text('3x · Valle'), findsOneWidget);
 
-    // Con un recorrido en curso los ajustes quedan fijos.
-    await tester.tap(find.text('Iniciar recorrido'));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('Finalizar recorrido'), findsOneWidget);
-    expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
-    await tester.tap(find.byKey(const Key('sim-settings')));
-    await tester.pumpAndSettle();
-    expect(find.text('Velocidad'), findsNothing);
-    expect(cambios, hasLength(2));
+      // Con un recorrido en curso los ajustes quedan fijos.
+      await tester.tap(find.text('Iniciar recorrido'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Finalizar recorrido'), findsOneWidget);
+      expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+      await tester.tap(find.byKey(const Key('sim-settings')));
+      await tester.pumpAndSettle();
+      expect(find.text('Velocidad'), findsNothing);
+      expect(cambios, hasLength(2));
 
-    await tester.tap(find.text('Finalizar recorrido'));
-    await tester.pump();
-    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-  });
+      await tester.tap(find.text('Finalizar recorrido'));
+      await tester.pump();
+      expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 }

@@ -241,6 +241,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: MobilityPage(
+          recorridosDemo: true,
           api: ViaApi(baseUrl: 'http://api.test', client: simulacion),
           buscador: BuscadorLugares(
             baseUrl: 'http://api.test',
@@ -369,6 +370,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: MobilityPage(
+            recorridosDemo: true,
             api: ViaApi(baseUrl: 'http://api.test', client: backend),
             buscador: BuscadorLugares(
               baseUrl: 'http://api.test',
@@ -494,6 +496,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: MobilityPage(
+            recorridosDemo: true,
             api: ViaApi(baseUrl: 'http://api.test', client: backend),
             buscador: BuscadorLugares(
               baseUrl: 'http://api.test',

@@ -58,6 +58,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: MobilityPage(
+          recorridosDemo: true,
           api: ViaApi(baseUrl: 'http://api.invalido'),
           ubicacion: gps,
           constructorMapa: mapa.construir,

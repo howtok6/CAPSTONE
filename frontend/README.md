@@ -20,20 +20,77 @@ La cámara sigue al usuario (o al vehículo simulado) durante el recorrido. Al m
 seguirlo, y el botón de recentrar (sobre el panel de recorrido) la devuelve. Sin recorrido, al elegir una ruta el
 mapa la encuadra completa.
 
-Sobre el mapa:
+Al abrir, la vista está **limpia**: solo el mapa, el encabezado y dos botones redondos. Lo demás aparece cuando
+hace falta.
 
-- **Próximo semáforo** (arriba): luces, nombre del cruce, el cambio que viene (por ejemplo «Rojo → verde») y los
-  segundos que faltan.
-- **Indicación de la ruta**: la siguiente maniobra, por ejemplo «↑  Continúa por Av. Alameda».
-- **Cámara**: «Conducción» (cerca, inclinada y mirando hacia donde avanza el usuario) o «Desde arriba» (cenital,
-  con el norte arriba).
-- **Ubicación** (indicador del encabezado): «Exacta», «≈ 500 m» o «Sin ubicación». Tocarlo permite cambiarla.
-- **Gasto energético** (tarjeta lateral): litros estimados, distancia, equivalente en kWh y consumo de referencia,
-  que se ajusta con «Ajustar» entre 4 y 14 L/100 km.
+- **Encabezado** (arriba): la **lupa** para buscar el destino, el indicador de **ubicación** («Exacta», «≈ 500 m» o
+  «Sin ubicación»; tocarlo permite cambiarla), la etiqueta DEMO / EN VIVO y el **engranaje** de «Configuración».
+- **Botones sobre el mapa** (abajo): **capas** a la izquierda, con cuántas están encendidas, y **recentrar** a la
+  derecha.
 - **Recorrido** (abajo): selector de destino, botón para proponer una ruta, tiempo estimado e
-  «Iniciar / Finalizar recorrido».
+  «Iniciar / Finalizar recorrido». Aparece cuando el usuario eligió una ruta, durante un recorrido o con los
+  recorridos de demostración activados.
+- **Próximo semáforo** (bajo el encabezado): luces, nombre del cruce, el cambio que viene (por ejemplo
+  «Rojo → verde») y los segundos que faltan. Aparece durante un recorrido o con los recorridos de demostración.
+- **Indicación de la ruta**: la siguiente maniobra, por ejemplo «↑  Continúa por Av. Alameda», en los mismos casos.
+- **Cámara**: vista de conducción (cerca, inclinada y mirando hacia donde avanza el usuario).
 
-Cálculos: consumo = distancia × L/100 km ÷ 100. La equivalencia de 8,9 kWh/L es un supuesto ilustrativo.
+El teclado (por ejemplo al buscar con la lupa) se abre **encima** de la app: la vista no se achica ni se mueve.
+
+### Buscar el destino con la lupa
+
+La lupa se expande en la barra **«¿A dónde vas?»**. Al escribir (desde 3 letras, tras una pausa de 400 ms, o al
+presionar buscar) aparecen hasta 5 lugares del Gran Santiago. Tocar uno lo deja como destino y abre el panel de
+alternativas, igual que tocar el mapa. Bajo los resultados está **«Proponer ruta con paradas»**, que abre «Proponer
+ruta». La flecha cierra la búsqueda. Durante un recorrido la lupa queda desactivada.
+
+### Capas del mapa
+
+El botón de capas despliega el panel **«Capas del mapa»** en lugar del panel de abajo. Tiene tres interruptores, todos
+encendidos al abrir la app:
+
+| Capa | Apagada |
+|---|---|
+| **Recorridos alternativos** | Solo se muestra la ruta recomendada, con un aviso de cuántas quedaron ocultas |
+| **Congestión de tráfico** | La ruta elegida va de un solo color, sin tramos ni leyenda (los km con tráfico siguen a la vista) |
+| **Tiempos de semáforo** | Se ocultan el panel «Próximo semáforo» y los semáforos de la ruta en el mapa |
+
+«Listo» o la flecha cierran el panel. Las capas no se guardan al cerrar la app.
+
+### Configuración: recorridos de demostración
+
+El engranaje abre **«Configuración»**. Ahí el interruptor **«Recorridos de demostración»** activa los destinos de la
+simulación de Las Condes y Providencia (o, sin backend, los dos recorridos fijos Bustamante y Forestal) para probar
+la app sin moverse. Con ellos vuelven el selector de destinos, el semáforo y la indicación de la ruta.
+
+Parte apagado cada vez que se abre la app. Con un recorrido en curso queda bloqueado hasta finalizarlo. Al
+apagarlo, si había un recorrido de demostración elegido, queda la última ruta del usuario o la vista limpia.
+
+### Destino en el mapa y rutas que evitan el tráfico
+
+Sin un recorrido en curso, **tocar el mapa** fija ese punto como destino. La app pide las rutas desde la ubicación
+del usuario (o desde Plaza de Armas si no se conoce) y el panel de recorrido se reemplaza por el de alternativas:
+
+- Hasta **3 rutas**. Como OSRM casi nunca da alternativas en viajes urbanos cortos, el backend agrega desvíos por
+  calles paralelas y descarta los repetidos, los que dan vueltas y los de más de 1,5 veces el largo.
+- Cada una muestra los **minutos según la simulación** y los **km con tráfico**. La primera es la **Recomendada**,
+  con el motivo («13 min menos que la siguiente»).
+- En el mapa se ven todas; la elegida va **coloreada por tramos**: verde fluido, amarillo moderado, rojo
+  congestionado y gris fuera de la red simulada (velocidad simulada sobre la libre: ≥ 55 %, 30–55 %, < 30 %).
+- «Usar esta ruta» la agrega al selector con ★, lista para «Iniciar recorrido» o «Simular recorrido». La ✕ descarta.
+
+### Hora de salida
+
+Las rutas se calculan con la **hora del teléfono** («Salir ahora»). El botón **«🕒 Salir ahora ▾»** (en el panel de
+alternativas y en «Proponer ruta») abre una hoja como la de Google Maps:
+
+- **Salir a las** o **Llegar a las**, el **día** (hoy y los 6 siguientes) y la **hora** (rueda de 24 h).
+- Con «Llegar a las», el backend estima cada ruta a la hora en que habría que salir y la app muestra «Sal a las 18:11».
+- **Salir ahora** vuelve a la hora del teléfono. Al cerrar o usar las alternativas, la próxima búsqueda vuelve a
+  «Salir ahora».
+
+La simulación tiene datos de 06:00 a 22:00 en días hábiles y de 09:00 a 21:00 los fines de semana. Fuera de esas
+horas las rutas se muestran con los minutos sin tráfico y la app sugiere elegir otra hora de salida.
 
 ### Ubicación: exacta o por rango
 
@@ -68,15 +125,15 @@ Providencia → Apoquindo); en calles fuera de ella el panel muestra «Sin semá
 
 ### Proponer una ruta
 
-1. Toca el ícono de camino junto al selector de recorrido.
+1. Toca la lupa y luego «Proponer ruta con paradas» (o el ícono de camino junto al selector de recorrido).
 2. El origen viene puesto en tu ubicación (o en Plaza de Armas si no se conoce). Fija el destino (la ruta va directo de A a B, sin paradas intermedias):
    - buscando por nombre (Enter o la lupa), con resultados limitados al Gran Santiago;
    - o tocando el mapa, y la app le pone nombre al punto.
 3. Con origen y destino listos, la ruta se calcula sola. Elige entre la más rápida y sus alternativas.
 4. «Proponer ruta» la agrega al selector con ★.
 
-Desde ahí, la ruta se dibuja en el mapa principal, su distancia se usa en el gasto energético, su duración en el
-tiempo estimado y su primera maniobra en la indicación de la ruta.
+Desde ahí, la ruta se dibuja en el mapa principal, su duración se usa en el tiempo estimado y su primera maniobra
+en la indicación de la ruta.
 
 | Qué | Servicio | Archivo |
 |---|---|---|
@@ -127,8 +184,9 @@ programadores), porque la app usa plugins nativos (`maplibre_gl` y `geolocator`)
    `python simulacion/run.py` y `go run ./cmd/via-backend` dentro de `backend/`.
 2. Si usas un celular por USB, ejecuta `adb reverse tcp:8080 tcp:8080`. Hay que repetirlo cada vez que se
    reconecta el cable.
-3. `flutter run`. Al abrir, los destinos cambian a los de la simulación; con «Iniciar recorrido» la etiqueta pasa
-   a EN VIVO. La primera vez la app pregunta cómo compartir la ubicación (exacta o por rango).
+3. `flutter run`. La primera vez la app pregunta cómo compartir la ubicación (exacta o por rango). Para usar los
+   destinos de la simulación, actívalos en Configuración → «Recorridos de demostración»; con «Iniciar recorrido»
+   la etiqueta pasa a EN VIVO.
 
 Los endpoints que usa la app, con ejemplos para probarlos y una prueba de humo
 (`backend/pruebas/probar-endpoints.ps1`), están en `docs/integracion-app/endpoints.md` de `master`.
@@ -154,9 +212,17 @@ flutter analyze
 flutter test
 ```
 
-Hay 28 pruebas:
+Hay 53 pruebas:
 
-- **Diseño:** los controles caben en pantallas de 320×568, 360×640, 390×844 y 1440×1000.
+- **Diseño:** los controles caben en pantallas de 320×568, 360×640, 390×844 y 1440×1000; la lupa, el botón de capas
+  y su panel también caben a 320×568 y 390×844.
+- **Vista limpia y Configuración:** al abrir no hay panel de recorrido ni semáforo; los recorridos de demostración
+  se activan y apagan en «Configuración» (bloqueado durante un recorrido); una ruta del usuario muestra su panel sin
+  los demos; un teclado de 336 px no cambia el tamaño de la vista.
+- **Lupa y capas:** buscar y elegir un destino, cerrar la búsqueda sin buscar, «Proponer ruta con paradas», cada
+  capa apagada y encendida, y un recorrido con capas apagadas.
+- **Rutas alternativas y hora de salida:** alternativas con su tráfico al tocar el mapa, «Salir a las» y «Llegar a
+  las».
 - **Paneles:** consumo, cámara y ciclo del semáforo.
 - **Modo en vivo:** con una API simulada, incluidos los casos límite: sin semáforo en la ruta, semáforo apagado,
   cuenta regresiva estimada y finalizar mientras se crea el viaje.
@@ -189,7 +255,13 @@ Las pruebas no usan internet: las respuestas de los servicios son simuladas.
 | `lib/permiso_ubicacion.dart` | Hoja «¿Cómo quieres compartir tu ubicación?» |
 | `lib/proponer_ruta.dart` | Pantalla «Proponer ruta»: origen y destino, búsqueda, alternativas y selector de paleta |
 | `lib/mapa_low_poly.dart` | Mapa 3D low poly (MapLibre + OpenFreeMap): estilo, tres paletas, rutas, paradas, semáforos, marcador de posición con su zona y cámara que sigue |
+| `lib/hora_salida.dart` | Botón y hoja «Salir ahora ▾»: salir o llegar a una hora |
+| `tool/icono/` | Ícono de la app: `svg_icono.py` lo dibuja y `exportar_icono.py` genera todos los tamaños (Android clásico y adaptativo, web, iOS, macOS y Windows) con Chrome o Edge y Pillow. `icono-via-1024.png` es el maestro |
 | `test/widget_test.dart` | Pruebas de diseño, paneles y modo en vivo |
+| `test/capas_busqueda_test.dart` | Pruebas de la lupa y de «Capas del mapa» |
+| `test/configuracion_test.dart` | Pruebas de la vista limpia, «Configuración» y el teclado |
+| `test/alternativas_mapa_test.dart` | Pruebas de las rutas alternativas al tocar el mapa y de la hora de salida |
+| `test/recomendacion_test.dart` | Pruebas de la recomendación de rutas según la hora |
 | `test/rutas_test.dart` | Pruebas de proponer rutas |
 | `test/mapa_test.dart` | Pruebas del estilo low poly, las paletas y la conexión con el mapa |
 | `test/ubicacion_test.dart` | Pruebas de la elección de ubicación, el modo aproximado y el marcador en el mapa |
@@ -212,9 +284,14 @@ Cada clase y función tiene un comentario que explica qué hace y por qué.
 | 4-nov-2026 | Gabriel Cárdenas | Mapa navegable en la pantalla principal en lugar de los dibujos fijos: ruta elegida con sus semáforos, próximo semáforo con su color, usuario o vehículo simulado, cámara que sigue y botón de recentrar. Ubicación exacta o por rango (250 m, 500 m, 1 km) elegida al abrir la app y guardada; el origen de «Proponer ruta» parte en la ubicación del usuario. 7 pruebas nuevas |
 | 4-nov-2026 | Benjamín Quiroz | Todo el proyecto Flutter pasa a la carpeta `frontend/` del repositorio, junto con su `.gitignore`; en la raíz queda solo un `.gitignore` para la configuración local del editor. Se movió con `git mv`, así que el historial de cada archivo se conserva (`git log --follow`) |
 | 5-nov-2026 | Gabriel Cárdenas | Los destinos de la simulación también se dibujan en el mapa: `GET /v1/simulacion/destinos` trae el trazado que sigue el vehículo simulado y los semáforos que cruza, así que al elegir un destino se ve la línea de la ruta y, durante el viaje simulado, el próximo semáforo con su color |
-
 | 25-nov-2026 | Benjamín Quiroz (con Claude) | «Simular recorrido»: una ruta propuesta la recorre un auto de la simulación de A a B. Panel «Ajustes de simulación» con velocidad (1x, 3x, 5x) y horario (valle, punta mañana, punta tarde). El botón de recentrar va siempre sobre el panel de recorrido y, en pantallas anchas, Proponer ruta y los paneles se abren dentro del marco de teléfono. Requiere la simulación y el backend de la rama `simular-ruta-ab` |
 | 29-nov-2026 | Benjamín Quiroz (con Claude) | Se quitan el panel «Gasolina» (octanaje), que no se usaba, y la opción «Parada» de Proponer ruta: la ruta va directo de A a B. Queda solo el panel «Gasto energético» |
+| 30-nov-2026 | Gabriel Cárdenas (con Claude) | Se quitan el selector de cámara «Conducción \| Desde arriba» (la cámara queda siempre en vista de conducción) y el panel «Gasto energético» con su hoja «Ajustar consumo» |
+| 30-nov-2026 | Gabriel Cárdenas (con Claude) | Destino tocando el mapa principal: hasta 3 rutas ordenadas por la simulación del horario elegido, con km con tráfico y la elegida coloreada por congestión. Requiere el backend con desvíos y `trafico` por ruta (rama `escenario-las-condes-providencia`). 3 pruebas nuevas |
+| 1-dic-2026 | Gabriel Cárdenas (con Claude) | Las rutas se calculan con la hora del teléfono. Botón «Salir ahora ▾» (`lib/hora_salida.dart`) con «Salir a las» / «Llegar a las», día y hora, en el panel de alternativas y en Proponer ruta; con «Llegar a las» cada ruta dice a qué hora salir (`llegada` y `salida` en `POST /v1/rutas`). 3 pruebas nuevas |
+| 1-dic-2026 | Gabriel Cárdenas (con Claude) | Lupa que se expande en la barra «¿A dónde vas?» y botón de capas con el panel «Capas del mapa» (recorridos alternativos, congestión de tráfico y tiempos de semáforo). 7 pruebas nuevas |
+| 1-dic-2026 | Gabriel Cárdenas (con Claude) | Ícono nuevo (V blanca con contorno celeste sobre una ciudad pastel con una ruta celeste), adaptativo en Android, y nombre visible «Vía» en lugar de «mockup». Generador en `tool/icono/` |
+| 1-dic-2026 | Gabriel Cárdenas (con Claude) | Vista limpia al abrir; los recorridos de demostración pasan a «Configuración» (engranaje). El teclado se abre encima de la app sin achicarla. «Proponer ruta con paradas» desde la lupa. 5 pruebas nuevas |
 
 ## Limitaciones conocidas y pendientes
 

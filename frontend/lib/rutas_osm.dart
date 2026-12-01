@@ -169,6 +169,50 @@ class EstimacionRuta {
   }
 }
 
+/// Nivel de congestión de un tramo de ruta según la simulación: velocidad
+/// simulada respecto de la libre de la calle (fluido ≥ 55 %, moderado 30–55 %,
+/// congestionado < 30 %). `sinDato`: la calle está fuera de la red simulada.
+enum NivelTrafico {
+  fluido('#6BD5A0'),
+  moderado('#F5CB45'),
+  congestionado('#FF7773'),
+  sinDato('#8A909B');
+
+  const NivelTrafico(this.color);
+
+  /// Color del tramo en el mapa (hex).
+  final String color;
+
+  static NivelTrafico desde(String? id) => switch (id) {
+    'fluido' => fluido,
+    'moderado' => moderado,
+    'congestionado' => congestionado,
+    _ => sinDato,
+  };
+}
+
+/// Parte continua de una ruta con el mismo nivel de congestión.
+class TramoTrafico {
+  const TramoTrafico(this.nivel, this.trazado);
+  final NivelTrafico nivel;
+  final List<LatLng> trazado;
+
+  factory TramoTrafico.fromJson(Map<String, dynamic> j) => TramoTrafico(
+    NivelTrafico.desde(j['nivel'] as String?),
+    trazadoDesdeJson(j['trazado']),
+  );
+
+  /// Largo aproximado del tramo, en metros.
+  double get largoM {
+    const d = Distance();
+    var m = 0.0;
+    for (var i = 1; i < trazado.length; i++) {
+      m += d(trazado[i - 1], trazado[i]);
+    }
+    return m;
+  }
+}
+
 /// Ruta calculada por el backend, lista para mostrarse en el mapa y en el selector.
 class RutaPropuesta {
   const RutaPropuesta({
@@ -182,6 +226,8 @@ class RutaPropuesta {
     this.estimacion,
     this.recomendada = false,
     this.motivo = '',
+    this.trafico = const [],
+    this.salida,
   });
   final String nombre;
   final List<Lugar> paradas; // origen, paradas intermedias y destino
@@ -198,9 +244,23 @@ class RutaPropuesta {
   final bool recomendada;
   final String motivo;
 
+  /// Tramos de la ruta con su nivel de congestión en la franja de salida;
+  /// vacío si no hay estimación.
+  final List<TramoTrafico> trafico;
+
+  /// Con «Llegar a las»: hora local a la que hay que salir; null si no.
+  final DateTime? salida;
+
   /// Minutos que se muestran al usuario: los estimados para la hora de salida
   /// o, sin estimación, los del enrutador a flujo libre.
   double get minutos => estimacion?.duracionMin ?? duracionMin;
+
+  /// Kilómetros de la ruta con congestión según la simulación.
+  double get kmCongestionados =>
+      trafico
+          .where((t) => t.nivel == NivelTrafico.congestionado)
+          .fold(0.0, (s, t) => s + t.largoM) /
+      1000;
 
   /// Lee una ruta de `POST /v1/rutas`. El backend ya unió los tramos y marcó
   /// como «parada» las llegadas intermedias; el trazado viene como [lat, lon].
@@ -229,6 +289,13 @@ class RutaPropuesta {
           : EstimacionRuta.fromJson(j['estimacion'] as Map<String, dynamic>),
       recomendada: j['recomendada'] as bool? ?? false,
       motivo: j['motivo'] as String? ?? '',
+      trafico: [
+        for (final t in j['trafico'] as List? ?? const [])
+          TramoTrafico.fromJson(t as Map<String, dynamic>),
+      ],
+      salida: j['salida'] == null
+          ? null
+          : DateTime.parse(j['salida'] as String).toLocal(),
     );
   }
 
@@ -298,12 +365,15 @@ class Enrutador {
   final DateTime Function() _ahora;
 
   /// Rutas en auto entre las paradas para salir a las [salida] (por defecto,
-  /// ahora). El backend las ordena por lo que demoran a esa hora y marca la
-  /// recomendada; sin datos para esa hora, viene primero la más rápida a flujo
-  /// libre. Solo hay alternativas cuando hay dos paradas (origen y destino).
+  /// la hora del teléfono) o, si se da [llegada], para llegar a esa hora: cada
+  /// ruta trae entonces su [RutaPropuesta.salida]. El backend las ordena por lo
+  /// que demoran a esa hora y marca la recomendada; sin datos para esa hora,
+  /// viene primero la más rápida a flujo libre. Solo hay alternativas cuando
+  /// hay dos paradas (origen y destino).
   Future<List<RutaPropuesta>> calcular(
     List<Lugar> paradas, {
     DateTime? salida,
+    DateTime? llegada,
   }) async {
     if (paradas.length < 2) {
       throw const ServicioMapaException('Faltan el origen o el destino');
@@ -315,7 +385,10 @@ class Enrutador {
           body: jsonEncode({
             'paradas': [for (final p in paradas) p.toJson()],
             'alternativas': true,
-            'hora': (salida ?? _ahora()).toUtc().toIso8601String(),
+            if (llegada != null)
+              'llegada': llegada.toUtc().toIso8601String()
+            else
+              'hora': (salida ?? _ahora()).toUtc().toIso8601String(),
           }),
         )
         .timeout(const Duration(seconds: 20));

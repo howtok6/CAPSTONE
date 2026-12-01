@@ -306,11 +306,7 @@ class SemaforoMapa {
 
 /// Lo que se mueve en el mapa: el usuario (GPS) o el vehículo de la simulación.
 class MarcadorPosicion {
-  const MarcadorPosicion(
-    this.punto, {
-    this.radioM = 0,
-    this.vehiculo = false,
-  });
+  const MarcadorPosicion(this.punto, {this.radioM = 0, this.vehiculo = false});
   final LatLng punto;
 
   /// Radio de la zona en que puede estar, en metros (ubicación aproximada o
@@ -324,6 +320,13 @@ class MarcadorPosicion {
       '${punto.latitude},${punto.longitude},${radioM.round()},$vehiculo';
 }
 
+/// Parte de una ruta que se dibuja con su propio color (p. ej., por congestión).
+class TramoColor {
+  const TramoColor(this.puntos, this.color);
+  final List<LatLng> puntos;
+  final String color; // hexadecimal
+}
+
 /// Lo que la pantalla le entrega al mapa.
 class DatosMapa {
   const DatosMapa({
@@ -335,6 +338,7 @@ class DatosMapa {
     required this.paleta,
     required this.alTocar,
     this.semaforos = const [],
+    this.tramosElegida = const [],
     this.posicion,
     this.proximo,
     this.colorProximo = '#C9CED6',
@@ -353,6 +357,10 @@ class DatosMapa {
 
   /// Semáforos por los que pasa la ruta elegida.
   final List<SemaforoMapa> semaforos;
+
+  /// Tramos de la ruta elegida con su color de congestión. Si está vacío, la
+  /// ruta elegida se dibuja entera en amarillo.
+  final List<TramoColor> tramosElegida;
 
   /// Usuario o vehículo, si se sabe dónde está.
   final MarcadorPosicion? posicion;
@@ -383,6 +391,7 @@ class DatosMapa {
       t.isEmpty ? '-' : '${t.length}:${t.first}:${t.last}',
     for (final p in paradas) '${p.etiqueta}@${p.punto}',
     for (final s in semaforos) s.id,
+    for (final t in tramosElegida) '${t.color}:${t.puntos.length}',
   ].join('|');
 
   /// Resumen de lo que cambia seguido (posición y próximo semáforo): se
@@ -498,7 +507,10 @@ class _MapaLowPolyState extends State<MapaLowPoly> {
         ml.CameraPosition(
           target: _ml(punto),
           zoom: zoom,
-          tilt: inclinacion ?? _mapa?.cameraPosition?.tilt ?? MapaLowPoly.inclinacion,
+          tilt:
+              inclinacion ??
+              _mapa?.cameraPosition?.tilt ??
+              MapaLowPoly.inclinacion,
           bearing: _mapa?.cameraPosition?.bearing ?? 0,
         ),
       ),
@@ -611,11 +623,21 @@ class _MapaLowPolyState extends State<MapaLowPoly> {
     }
     if (d.elegida < d.trazados.length && d.trazados[d.elegida].length >= 2) {
       final puntos = [for (final p in d.trazados[d.elegida]) _ml(p)];
-      for (final (color, ancho) in [('#161A21', 9.0), ('#F5CB45', 6.0)]) {
+      // Borde oscuro y, encima, la ruta en amarillo o por tramos de congestión.
+      final capas = [
+        (puntos, '#161A21', 9.0),
+        if (d.tramosElegida.isEmpty)
+          (puntos, '#F5CB45', 6.0)
+        else
+          for (final t in d.tramosElegida)
+            if (t.puntos.length >= 2)
+              ([for (final p in t.puntos) _ml(p)], t.color, 6.0),
+      ];
+      for (final (geometria, color, ancho) in capas) {
         _lineas.add(
           await mapa.addLine(
             ml.LineOptions(
-              geometry: puntos,
+              geometry: geometria,
               lineColor: color,
               lineWidth: ancho,
               lineJoin: 'round',
