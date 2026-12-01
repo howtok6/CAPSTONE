@@ -100,6 +100,9 @@ type solicitudRutas struct {
 	Alternativas *bool       `json:"alternativas"`
 	// Hora de salida: "HH:MM" (hoy, hora de Santiago) o una fecha RFC 3339. Vacía = ahora.
 	Hora string `json:"hora"`
+	// Hora de llegada, en el mismo formato. Si viene, cada ruta trae `salida`:
+	// cuándo hay que salir para llegar a esa hora. No se combina con `hora`.
+	Llegada string `json:"llegada"`
 }
 
 // momentoDeSalida interpreta la hora de la solicitud.
@@ -129,12 +132,31 @@ func (m *manejador) calcularRutas(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	alternativas := s.Alternativas == nil || *s.Alternativas
+	var rutas []dominio.Ruta
+	if strings.TrimSpace(s.Llegada) != "" {
+		if strings.TrimSpace(s.Hora) != "" {
+			fallar(w, r, fmt.Errorf("%w: usa hora (salida) o llegada, no ambas", dominio.ErrInvalido))
+			return
+		}
+		llegada, err := momentoDeSalida(s.Llegada, time.Now())
+		if err != nil {
+			fallar(w, r, err)
+			return
+		}
+		rutas, err = m.Rutas.CalcularParaLlegar(r.Context(), s.Paradas, alternativas, llegada)
+		if err != nil {
+			fallar(w, r, err)
+			return
+		}
+		responder(w, http.StatusOK, rutas)
+		return
+	}
 	momento, err := momentoDeSalida(s.Hora, time.Now())
 	if err != nil {
 		fallar(w, r, err)
 		return
 	}
-	rutas, err := m.Rutas.CalcularEn(r.Context(), s.Paradas, alternativas, momento)
+	rutas, err = m.Rutas.CalcularEn(r.Context(), s.Paradas, alternativas, momento)
 	if err != nil {
 		fallar(w, r, err)
 		return

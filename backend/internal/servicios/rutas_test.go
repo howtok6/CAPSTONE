@@ -83,3 +83,86 @@ func TestSinDatosParaLaHoraQuedanComoLasEntregaElEnrutador(t *testing.T) {
 		}
 	}
 }
+
+// Como estimadorFalso, pero la franja depende de la hora: desde las 18:00 es punta
+// (el eje demora 25 min) y antes es valle (el eje demora 5 min). La alternativa
+// no tiene datos y demora 16 min en ambas.
+type estimadorPorHora struct{}
+
+func (estimadorPorHora) Estimar(trazado []geo.Punto, m time.Time) (dominio.TramoEstimado, bool) {
+	t := dominio.TramoEstimado{Franja: "valle", FranjaNombre: "Valle", TotalM: 3000, IndiceCongestion: 2}
+	seg := 300.0
+	if m.Hour() >= 18 {
+		t.Franja, t.FranjaNombre, seg = "punta_tarde", "Punta tarde", 1500
+	}
+	if trazado[0].Lat > -33.445 {
+		t.CubiertoM, t.SegActual, t.SegAdaptativo = 3000, seg, seg
+	}
+	return t, true
+}
+
+func horaSantiago(t *testing.T, texto string) time.Time {
+	t.Helper()
+	m, err := time.Parse(time.RFC3339, texto)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+func TestParaLlegarDiceCuandoSalir(t *testing.T) {
+	nav := NuevaNavegacion(nuevoTraficoFalso())
+	llegada := horaSantiago(t, "2026-12-02T18:30:00-03:00")
+
+	r := NuevasRutas(enrutadorDosRutas{}, nav).ConEstimador(estimadorFalso{true})
+	rutas, err := r.CalcularParaLlegar(context.Background(), paradasDePrueba, true, llegada)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// La alternativa demora 16 min y el eje 25: con la alternativa se sale más tarde.
+	if !rutas[0].Recomendada || rutas[0].DistanciaKm != 4 {
+		t.Fatalf("la alternativa debía ser la recomendada: %+v", rutas[0])
+	}
+	if s := rutas[0].Salida.Format("15:04"); s != "18:14" {
+		t.Errorf("salida recomendada %s; se esperaba 18:14", s)
+	}
+	if s := rutas[1].Salida.Format("15:04"); s != "18:05" {
+		t.Errorf("salida por el eje %s; se esperaba 18:05", s)
+	}
+	if !strings.Contains(rutas[0].Motivo, "sal a las 18:14") {
+		t.Errorf("al motivo le falta la hora de salida: %s", rutas[0].Motivo)
+	}
+	// La app manda la hora en UTC: el texto igual va en hora de Santiago.
+	rutas, _ = r.CalcularParaLlegar(context.Background(), paradasDePrueba, true, llegada.UTC())
+	if !strings.Contains(rutas[0].Motivo, "llegar a las 18:30, sal a las 18:14") {
+		t.Errorf("con la hora en UTC: %s", rutas[0].Motivo)
+	}
+
+	// Sin tabla, la salida sale de la duración del enrutador (6 y 8 min).
+	sinTabla := NuevasRutas(enrutadorDosRutas{}, nav)
+	rutas, err = sinTabla.CalcularParaLlegar(context.Background(), paradasDePrueba, true, llegada)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rutas[0].Salida == nil || rutas[0].Salida.Format("15:04") != "18:24" || rutas[0].Estimacion != nil {
+		t.Errorf("sin tabla: %+v", rutas[0])
+	}
+}
+
+func TestParaLlegarEnElBordeDeDosFranjasLlegaATiempo(t *testing.T) {
+	r := NuevasRutas(enrutadorDosRutas{}, NuevaNavegacion(nuevoTraficoFalso())).ConEstimador(estimadorPorHora{})
+	llegada := horaSantiago(t, "2026-12-02T18:10:00-03:00")
+	rutas, err := r.CalcularParaLlegar(context.Background(), paradasDePrueba, true, llegada)
+	if err != nil {
+		t.Fatal(err)
+	}
+	salidas := map[float64]string{}
+	for _, ru := range rutas {
+		salidas[ru.DistanciaKm] = ru.Salida.Format("15:04")
+	}
+	// El eje oscila entre salir 18:04 (punta, 25 min) y 17:45 (valle, 5 min): se
+	// toma la estimación más lenta y se sale 17:45. La alternativa (16 min) converge.
+	if salidas[3] != "17:45" || salidas[4] != "17:54" {
+		t.Errorf("salidas: %v", salidas)
+	}
+}

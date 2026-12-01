@@ -189,6 +189,8 @@ func TestErroresYValidaciones(t *testing.T) {
 		{"POST", "/v1/viajes", `no es json`, 400, "solicitud_invalida"},
 		{"POST", "/v1/rutas", `{"paradas":[{"lat":-33.44,"lon":-70.65}]}`, 400, "solicitud_invalida"},
 		{"POST", "/v1/rutas", `{"paradas":[{"lat":-35,"lon":-70.65},{"lat":-33.44,"lon":-70.64}]}`, 422, "sin_ruta"},
+		{"POST", "/v1/rutas", `{"paradas":[{"lat":-33.44,"lon":-70.66},{"lat":-33.44,"lon":-70.64}],"hora":"18:00","llegada":"18:30"}`, 400, "solicitud_invalida"},
+		{"POST", "/v1/rutas", `{"paradas":[{"lat":-33.44,"lon":-70.66},{"lat":-33.44,"lon":-70.64}],"llegada":"mañana"}`, 400, "solicitud_invalida"},
 		{"GET", "/v1/viajes/nada", "", 404, "no_encontrado"},
 		{"GET", "/v1/semaforos/nada", "", 404, "no_encontrado"},
 		{"GET", "/v1/semaforos?bbox=1,2,3", "", 400, "solicitud_invalida"},

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"via/backend/internal/dominio"
 	"via/backend/internal/geo"
 )
 
@@ -97,5 +98,31 @@ func TestEstimarFueraDeLaRedNoCubreNada(t *testing.T) {
 	cruce := []geo.Punto{{Lat: -33.4410, Lon: -70.6450}, {Lat: -33.4390, Lon: -70.6450}}
 	if e, _ := tabla.Estimar(cruce, hora(t, "2026-11-11T18:15:00-03:00")); e.CubiertoM != 0 {
 		t.Errorf("el cruce perpendicular cubrió %.0f m", e.CubiertoM)
+	}
+}
+
+func TestNivelesDeCongestionPorSegmento(t *testing.T) {
+	tabla := tablaDePrueba(t)
+	momento := hora(t, "2026-11-11T18:15:00-03:00")
+	// Hacia el oriente por la calzada lenta (10 de 50 km/h) y después fuera de la red.
+	oriente := []geo.Punto{{Lat: -33.44003, Lon: -70.6490}, {Lat: -33.44003, Lon: -70.6410},
+		{Lat: -33.44003, Lon: -70.6300}}
+	e, _ := tabla.Estimar(oriente, momento)
+	if len(e.Niveles) != 2 || e.Niveles[0] != dominio.NivelCongestionado || e.Niveles[1] != dominio.NivelSinDato {
+		t.Errorf("hacia el oriente: %v", e.Niveles)
+	}
+	// Hacia el poniente por la calzada rápida (40 de 50 km/h).
+	poniente := []geo.Punto{{Lat: -33.44008, Lon: -70.6410}, {Lat: -33.44008, Lon: -70.6490}}
+	e, _ = tabla.Estimar(poniente, momento)
+	if len(e.Niveles) != 1 || e.Niveles[0] != dominio.NivelFluido {
+		t.Errorf("hacia el poniente: %v", e.Niveles)
+	}
+	for _, c := range []struct {
+		actual, libre float64
+		nivel         string
+	}{{30, 50, dominio.NivelFluido}, {20, 50, dominio.NivelModerado}, {10, 50, dominio.NivelCongestionado}, {10, 0, dominio.NivelSinDato}} {
+		if n := Nivel(c.actual, c.libre); n != c.nivel {
+			t.Errorf("Nivel(%v, %v) = %s; se esperaba %s", c.actual, c.libre, n, c.nivel)
+		}
 	}
 }

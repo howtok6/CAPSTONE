@@ -53,6 +53,26 @@ type Ruta struct {
 	Estimacion  *EstimacionRuta `json:"estimacion,omitempty"`
 	Recomendada bool            `json:"recomendada,omitempty"`
 	Motivo      string          `json:"motivo,omitempty"`
+	// Tramos consecutivos del trazado con su nivel de congestión en la franja,
+	// según la simulación. Solo cuando hay estimación.
+	Trafico []TramoTrafico `json:"trafico,omitempty"`
+	// Solo al pedir rutas para llegar a una hora: cuándo hay que salir.
+	Salida *time.Time `json:"salida,omitempty"`
+}
+
+// Niveles de congestión de un tramo de ruta: velocidad simulada respecto de la
+// velocidad libre de la calle (fluido ≥ 55 %, moderado 30–55 %, congestionado < 30 %).
+const (
+	NivelFluido        = "fluido"
+	NivelModerado      = "moderado"
+	NivelCongestionado = "congestionado"
+	NivelSinDato       = "sin_dato" // la ruta va por calles fuera de la red simulada
+)
+
+// TramoTrafico: parte continua de una ruta con el mismo nivel de congestión.
+type TramoTrafico struct {
+	Nivel   string       `json:"nivel"`
+	Trazado [][2]float64 `json:"trazado"` // [lat, lon]
 }
 
 // EstimacionRuta: cuánto demora una ruta en una franja horaria según la simulación
@@ -78,6 +98,8 @@ type TramoEstimado struct {
 	SegActual        float64 // segundos en la parte cubierta, control actual
 	SegAdaptativo    float64 // segundos en la parte cubierta, control adaptativo
 	IndiceCongestion float64 // velocidad libre / velocidad simulada de una calle típica de la franja
+	// Nivel de congestión de cada segmento del trazado (un elemento menos que puntos).
+	Niveles []string
 }
 
 // Acceso de un semáforo: una calle que llega a él y su sentido de llegada.

@@ -67,6 +67,7 @@ type Tabla struct {
 	Fuente   string
 	nombres  map[string]string // franja -> nombre para mostrar
 	vel      []map[string]map[string]float64
+	libre    []float64 // velocidad libre de cada calle (km/h)
 	segs     []segmento
 	grilla   map[[2]int][]int
 	ref      geo.Punto
@@ -112,6 +113,7 @@ func Nueva(a Archivo) (*Tabla, error) {
 	razones := map[string][]float64{}
 	for i, c := range a.Calles {
 		t.vel = append(t.vel, c.Vel)
+		t.libre = append(t.libre, c.LibreKmh)
 		pts := geo.DesdeLatLon(c.Forma)
 		for j := 0; j+1 < len(pts); j++ {
 			ax, ay := t.xy(pts[j])
@@ -195,15 +197,44 @@ func (t *Tabla) Franja(momento time.Time) (id, nombre string, ok bool) {
 	return id, nombre, true
 }
 
+// Umbrales de congestión: velocidad simulada (control actual) sobre la velocidad
+// libre de la calle. En la tabla del área, la mediana de punta tarde es 0,61 y el
+// 12 % de las calles queda bajo 0,30.
+const (
+	umbralFluido   = 0.55
+	umbralModerado = 0.30
+)
+
+// Nivel de congestión de una calle con velocidad simulada `actual` y libre `libre` (km/h).
+func Nivel(actual, libre float64) string {
+	if actual <= 0 || libre <= 0 {
+		return dominio.NivelSinDato
+	}
+	switch r := actual / libre; {
+	case r >= umbralFluido:
+		return dominio.NivelFluido
+	case r >= umbralModerado:
+		return dominio.NivelModerado
+	default:
+		return dominio.NivelCongestionado
+	}
+}
+
 // Estimar recorre el trazado y suma el tiempo de los tramos que calzan con una
-// calle de la tabla. ok es falso si no hay datos para esa hora.
+// calle de la tabla. A cada segmento del trazado le asigna el nivel de congestión
+// que cubre más metros (sin dato si la mayor parte va fuera de la red simulada).
+// ok es falso si no hay datos para esa hora.
 func (t *Tabla) Estimar(trazado []geo.Punto, momento time.Time) (dominio.TramoEstimado, bool) {
 	franja, nombre, ok := t.Franja(momento)
 	if !ok {
 		return dominio.TramoEstimado{}, false
 	}
 	e := dominio.TramoEstimado{Franja: franja, FranjaNombre: nombre, IndiceCongestion: t.indice[franja]}
+	if len(trazado) > 1 {
+		e.Niveles = make([]string, len(trazado)-1)
+	}
 	for i := 0; i+1 < len(trazado); i++ {
+		e.Niveles[i] = dominio.NivelSinDato
 		a, b := trazado[i], trazado[i+1]
 		largo := geo.Distancia(a, b)
 		if largo <= 0 {
@@ -212,17 +243,20 @@ func (t *Tabla) Estimar(trazado []geo.Punto, momento time.Time) (dominio.TramoEs
 		rumbo := geo.Rumbo(a, b)
 		pasos := int(math.Ceil(largo / pasoM))
 		paso := largo / float64(pasos)
+		metros := map[string]float64{}
 		for k := 0; k < pasos; k++ {
 			f := (float64(k) + 0.5) / float64(pasos)
 			medio := geo.Punto{Lat: a.Lat + f*(b.Lat-a.Lat), Lon: a.Lon + f*(b.Lon-a.Lon)}
 			e.TotalM += paso
 			c, hay := t.calleEn(medio, rumbo)
 			if !hay {
+				metros[dominio.NivelSinDato] += paso
 				continue
 			}
 			vel := t.vel[c][franja]
 			actual := vel[Actual]
 			if actual <= 0 {
+				metros[dominio.NivelSinDato] += paso
 				continue
 			}
 			adaptativo := vel[Adaptativo]
@@ -232,6 +266,14 @@ func (t *Tabla) Estimar(trazado []geo.Punto, momento time.Time) (dominio.TramoEs
 			e.CubiertoM += paso
 			e.SegActual += paso / (actual / 3.6)
 			e.SegAdaptativo += paso / (adaptativo / 3.6)
+			metros[Nivel(actual, t.libre[c])] += paso
+		}
+		mejor := 0.0
+		for _, nivel := range []string{dominio.NivelSinDato, dominio.NivelFluido,
+			dominio.NivelModerado, dominio.NivelCongestionado} {
+			if metros[nivel] > mejor {
+				mejor, e.Niveles[i] = metros[nivel], nivel
+			}
 		}
 	}
 	return e, true

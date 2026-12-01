@@ -138,12 +138,52 @@ Franjas: días hábiles, punta mañana 07:00–09:00, punta tarde 17:30–20:00 
 fines de semana, valle de 09:00 a 21:00. De noche no hay datos: las rutas vienen sin `estimacion`, sin
 `recomendada` y en el orden del enrutador.
 
-Los datos salen de `backend/datos/tiempos_eje.json` (simulación del eje Alameda–Providencia–Apoquindo con demanda
-EOD; ver `backend/README.md`). Fuera de esa franja de calles no hay datos y la duración del enrutador se multiplica
+Los datos salen de `backend/datos/tiempos_area.json` por defecto (simulación de Las Condes + Providencia con demanda
+EOD; `VIA_TIEMPOS_EJE` permite usar otra tabla, como `tiempos_eje.json` del eje Alameda–Providencia–Apoquindo; ver
+`backend/README.md`). Fuera de las calles simuladas no hay datos y la duración del enrutador se multiplica
 por el índice de congestión de la franja. Son estimaciones de simulación, no tráfico en vivo.
 
 Para probar las tres franjas y la noche: repetir el ejemplo con `"hora"` igual a `"08:00"`, `"12:00"`, `"18:15"` y
 `"03:00"`. Una hora mal escrita (`"ayer"`) responde 400 `solicitud_invalida`.
+
+**Desvíos cuando OSRM da pocas alternativas.** El servidor de OSRM casi nunca devuelve alternativas en viajes
+urbanos cortos. Con `alternativas: true`, menos de 3 rutas y origen y destino a 800 m o más en línea recta, el
+backend pide hasta 8 rutas obligadas a pasar por
+un punto al costado de la línea origen–destino (a la mitad, a un tercio y a dos tercios del camino; entre 250 m y
+2 km de separación), con un máximo de 4 consultas simultáneas (`internal/servicios/alternativas.go`). Descarta:
+
+- las de más de 1,5 veces la ruta más corta;
+- las que dan vueltas (vuelven a pasar a menos de 15 m de sí mismas 200 m o más después);
+- las repetidas (75 % o más del trazado a menos de 30 m de otra ruta).
+
+Quedan hasta 3, ordenadas por la estimación de la simulación.
+
+**Tráfico por tramos.** Cada ruta con datos trae `trafico`: tramos consecutivos del trazado con su nivel según la
+velocidad simulada (control actual) sobre la libre. La app colorea así la ruta elegida.
+
+```json
+"trafico": [{"nivel": "fluido", "trazado": [[-33.4182, -70.6015], ["…"]]},
+            {"nivel": "congestionado", "trazado": ["…"]}]
+```
+
+| `nivel` | Velocidad simulada / libre |
+|---|---|
+| `fluido` | 0,55 o más |
+| `moderado` | 0,30 a 0,55 |
+| `congestionado` | Menos de 0,30 |
+| `sin_dato` | Fuera de la red simulada |
+
+**Llegar a una hora.** En lugar de `hora` se puede mandar `llegada` (mismo formato; mandar ambas responde 400
+`solicitud_invalida`). El backend
+estima cada ruta a la hora en que habría que salir, iterando porque la franja depende de esa hora, y agrega
+`salida` (RFC 3339) a cada ruta. Si la salida queda en el borde de dos franjas, usa la más lenta para llegar a
+tiempo. El `motivo` de la recomendada agrega, por ejemplo, «Para llegar a las 18:30, sal a las 18:11.», en hora de
+Santiago.
+
+```bash
+curl -X POST http://127.0.0.1:8080/v1/rutas -H "Content-Type: application/json" \
+  -d '{"paradas": [{"lat": -33.4256, "lon": -70.6066}, {"lat": -33.4372, "lon": -70.6346}], "alternativas": true, "llegada": "18:30"}'
+```
 
 ## 5 y 6. Semáforos
 
