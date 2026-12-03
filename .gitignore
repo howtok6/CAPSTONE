@@ -51,3 +51,6 @@ tsc-thesis/scenarios/*/demand/routes_eod_*.rou.xml
 # Excepción: la demanda validada del área la usa el servicio de simulación (y su imagen Docker)
 !tsc-thesis/scenarios/las_condes_providencia/demand/routes_eod_valle.rou.xml
 !tsc-thesis/scenarios/las_condes_providencia/demand/routes_eod_punta_tarde.rou.xml
+
+# App «Vía» (rama dev-benja) clonada dentro de TESIS para demo-web.ps1: es otro checkout del repo
+CAPSTONE-dev-benja/

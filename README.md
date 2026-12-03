@@ -146,6 +146,9 @@ make test
 docker compose up --build           # backend en http://localhost:8080
 ```
 
+Para levantar todo en otro PC (backend, simulación y la app «Vía» en el navegador), ver
+[`docs/integracion-app/levantar-en-otro-pc.md`](docs/integracion-app/levantar-en-otro-pc.md).
+
 ## Ramas
 
 | Rama | Contenido |
