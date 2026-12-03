@@ -21,6 +21,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' as ml;
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 /// Colores de un estilo low poly.
 class PaletaMapa {
@@ -37,6 +38,9 @@ class PaletaMapa {
     required this.texto,
     required this.luz,
     required this.rutaAlternativa,
+    required this.ruta,
+    required this.contorno,
+    required this.vehiculo,
   });
   final String id;
   final String nombre;
@@ -51,36 +55,49 @@ class PaletaMapa {
   final double luz; // intensidad de la luz que sombrea las caras de los bloques
   final String rutaAlternativa;
 
-  /// Oscura, como el resto de la app.
+  /// Ruta elegida (sin tramos de congestión), su borde y el vehículo simulado.
+  /// La ruta usa el acento del tema que acompaña a la paleta (lib/tema.dart).
+  final String ruta;
+  final String contorno;
+  final String vehiculo;
+
+  /// Oscura, azul noche: acompaña al tema oscuro de la app.
   static const noche = PaletaMapa(
     id: 'noche',
     nombre: 'Noche',
-    fondo: '#12161E',
-    agua: '#1B3550',
-    verde: '#1C3329',
-    calle: '#262C36',
-    calleMayor: '#363E4B',
-    edificioBajo: '#2A313D',
-    edificioAlto: '#566277',
-    texto: '#8A909B',
+    fondo: '#0E1626',
+    agua: '#14304A',
+    verde: '#13302A',
+    calle: '#1C273B',
+    calleMayor: '#28354E',
+    edificioBajo: '#1A2437',
+    edificioAlto: '#33425E',
+    texto: '#7D8AA0',
     luz: 0.55,
-    rutaAlternativa: '#8A909B',
+    rutaAlternativa: '#6C7A93',
+    ruta: '#38B2EC',
+    contorno: '#04131D',
+    vehiculo: '#FFFFFF',
   );
 
-  /// Clara, como una maqueta de arquitectura en cartón blanco.
+  /// Clara y fría, como una maqueta de arquitectura en cartón blanco:
+  /// acompaña al tema claro de la app.
   static const maqueta = PaletaMapa(
     id: 'maqueta',
     nombre: 'Maqueta',
-    fondo: '#E6E1D7',
-    agua: '#A7C4D6',
-    verde: '#C6D5B3',
-    calle: '#F7F4EE',
+    fondo: '#E3E7EC',
+    agua: '#B9D3E6',
+    verde: '#CFE3D2',
+    calle: '#F7F9FB',
     calleMayor: '#FFFFFF',
-    edificioBajo: '#F1EDE5',
+    edificioBajo: '#F1F4F7',
     edificioAlto: '#FFFFFF',
-    texto: '#6B6458',
+    texto: '#5B6577',
     luz: 0.35,
-    rutaAlternativa: '#8C8577',
+    rutaAlternativa: '#8592A6',
+    ruta: '#0B72B9',
+    contorno: '#FFFFFF',
+    vehiculo: '#0E1726',
   );
 
   /// Colores suaves, estilo ilustración low poly.
@@ -97,6 +114,9 @@ class PaletaMapa {
     texto: '#5C5470',
     luz: 0.4,
     rutaAlternativa: '#9C8FB0',
+    ruta: '#0B72B9',
+    contorno: '#FFFFFF',
+    vehiculo: '#0E1726',
   );
 
   static const todas = [noche, maqueta, pastel];
@@ -346,6 +366,7 @@ class DatosMapa {
     this.zoom = 15,
     this.inclinacion = MapaLowPoly.inclinacion,
     this.margenInferior = 0,
+    this.margenIzquierdo = 0,
   });
   final ControlMapa control;
   final LatLng centro;
@@ -383,6 +404,12 @@ class DatosMapa {
   /// izquierda, sobre ese espacio, para que no los tapen el encabezado ni los
   /// controles.
   final double margenInferior;
+
+  /// Ancho, en píxeles, de lo que tapa el costado izquierdo del mapa (la
+  /// columna de paneles de la vista web). Al encuadrar rutas se deja ese
+  /// espacio libre para que no queden detrás, y la brújula baja a la derecha
+  /// para no chocar con el botón de «Configuración».
+  final double margenIzquierdo;
 
   /// Resumen de la ruta, paradas y semáforos: si no cambia, no se redibuja.
   String get firma => [
@@ -551,7 +578,7 @@ class _MapaLowPolyState extends State<MapaLowPoly> {
           southwest: ml.LatLng(sur, oeste),
           northeast: ml.LatLng(norte, este),
         ),
-        left: 40,
+        left: 40 + widget.datos.margenIzquierdo,
         top: 40,
         right: 40,
         bottom: 40,
@@ -623,11 +650,12 @@ class _MapaLowPolyState extends State<MapaLowPoly> {
     }
     if (d.elegida < d.trazados.length && d.trazados[d.elegida].length >= 2) {
       final puntos = [for (final p in d.trazados[d.elegida]) _ml(p)];
-      // Borde oscuro y, encima, la ruta en amarillo o por tramos de congestión.
+      // Borde y, encima, la ruta en el color de la paleta o por tramos de
+      // congestión.
       final capas = [
-        (puntos, '#161A21', 9.0),
+        (puntos, d.paleta.contorno, 9.0),
         if (d.tramosElegida.isEmpty)
-          (puntos, '#F5CB45', 6.0)
+          (puntos, d.paleta.ruta, 6.0)
         else
           for (final t in d.tramosElegida)
             if (t.puntos.length >= 2)
@@ -653,7 +681,7 @@ class _MapaLowPolyState extends State<MapaLowPoly> {
             geometry: _ml(s.punto),
             circleRadius: 5,
             circleColor: '#C9CED6',
-            circleStrokeColor: '#161A21',
+            circleStrokeColor: '#0E1726',
             circleStrokeWidth: 1.5,
           ),
         ),
@@ -665,9 +693,9 @@ class _MapaLowPolyState extends State<MapaLowPoly> {
           ml.CircleOptions(
             geometry: _ml(p.punto),
             circleRadius: 10,
-            circleColor: p.extremo ? '#F5CB45' : '#FFFFFF',
-            circleStrokeColor: '#161A21',
-            circleStrokeWidth: 2,
+            circleColor: '#FFFFFF',
+            circleStrokeColor: p.extremo ? d.paleta.ruta : '#0E1726',
+            circleStrokeWidth: p.extremo ? 3 : 2,
           ),
         ),
       );
@@ -677,7 +705,7 @@ class _MapaLowPolyState extends State<MapaLowPoly> {
             geometry: _ml(p.punto),
             textField: p.etiqueta,
             textSize: 11,
-            textColor: '#161A21',
+            textColor: '#0E1726',
             fontNames: fuenteMapa,
           ),
         ),
@@ -704,9 +732,9 @@ class _MapaLowPolyState extends State<MapaLowPoly> {
         geometry: [
           [for (final p in circuloGeografico(pos.punto, radio)) _ml(p)],
         ],
-        fillColor: pos.vehiculo ? '#F5CB45' : '#4DA3FF',
+        fillColor: pos.vehiculo ? d.paleta.ruta : '#4DA3FF',
         fillOpacity: 0.16,
-        fillOutlineColor: pos.vehiculo ? '#F5CB45' : '#4DA3FF',
+        fillOutlineColor: pos.vehiculo ? d.paleta.ruta : '#4DA3FF',
       );
       if (_zona == null) {
         _zona = await mapa.addFill(zona);
@@ -725,7 +753,7 @@ class _MapaLowPolyState extends State<MapaLowPoly> {
         geometry: _ml(prox.punto),
         circleRadius: 9,
         circleColor: d.colorProximo,
-        circleStrokeColor: '#161A21',
+        circleStrokeColor: '#0E1726',
         circleStrokeWidth: 2.5,
       );
       if (_proximo == null) {
@@ -743,8 +771,8 @@ class _MapaLowPolyState extends State<MapaLowPoly> {
       final opciones = ml.CircleOptions(
         geometry: _ml(pos.punto),
         circleRadius: pos.vehiculo ? 9 : 7,
-        circleColor: pos.vehiculo ? '#F5CB45' : '#4DA3FF',
-        circleStrokeColor: pos.vehiculo ? '#161A21' : '#FFFFFF',
+        circleColor: pos.vehiculo ? d.paleta.vehiculo : '#4DA3FF',
+        circleStrokeColor: pos.vehiculo ? d.paleta.ruta : '#FFFFFF',
         circleStrokeWidth: 2.5,
       );
       if (_punto == null) {
@@ -776,6 +804,24 @@ class _MapaLowPolyState extends State<MapaLowPoly> {
         ),
       );
     }
+    // En la web el mapa es un elemento HTML y los clics le llegan aunque haya
+    // un widget de Flutter encima. Mientras otra pantalla, ventana u hoja está
+    // abierta sobre la del mapa, una capa los detiene para que no cambien el
+    // destino por debajo.
+    final tapado = !(ModalRoute.of(context)?.isCurrent ?? true);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _mapaMapLibre(d),
+        if (tapado)
+          Positioned.fill(
+            child: PointerInterceptor(child: const SizedBox.expand()),
+          ),
+      ],
+    );
+  }
+
+  Widget _mapaMapLibre(DatosMapa d) {
     // Listener no compite por los gestos: solo avisa que el usuario tocó el
     // mapa, y MapLibre igual recibe el arrastre, el pellizco y el giro.
     return Listener(
@@ -798,6 +844,8 @@ class _MapaLowPolyState extends State<MapaLowPoly> {
             : ml.CompassViewPosition.topRight,
         compassViewMargins: d.margenInferior > 0
             ? math.Point(14, d.margenInferior + 40)
+            : d.margenIzquierdo > 0
+            ? const math.Point(20, 80)
             : const math.Point(8, 8),
         attributionButtonPosition: d.margenInferior > 0
             ? ml.AttributionButtonPosition.bottomLeft

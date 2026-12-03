@@ -7,7 +7,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-import 'main.dart' show subdued, yellow;
+import 'tema.dart';
 
 /// Cómo se fija la hora del viaje.
 enum TipoHora { ahora, salirA, llegarA }
@@ -122,11 +122,11 @@ class BotonHoraSalida extends StatelessWidget {
           visualDensity: VisualDensity.compact,
           padding: const EdgeInsets.only(left: 10, right: 4),
           minimumSize: const Size(0, 32),
-          foregroundColor: elegida ? yellow : Colors.white,
+          foregroundColor: elegida ? acento : textoPrincipal,
           backgroundColor: elegida
-              ? yellow.withValues(alpha: .12)
+              ? acento.withValues(alpha: .12)
               : Colors.transparent,
-          side: BorderSide(color: elegida ? yellow : const Color(0xFF454A53)),
+          side: BorderSide(color: elegida ? acento : borde),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -165,7 +165,7 @@ Future<HoraViaje?> elegirHoraViaje(
   var minuto = inicial.minute;
   return showModalBottomSheet<HoraViaje>(
     context: context,
-    backgroundColor: const Color(0xFF20242C),
+    backgroundColor: elevada,
     constraints: const BoxConstraints(maxWidth: 430),
     builder: (hoja) => StatefulBuilder(
       builder: (context, actualizar) => SafeArea(
@@ -190,8 +190,8 @@ Future<HoraViaje?> elegirHoraViaje(
                 selected: {tipo},
                 showSelectedIcon: false,
                 style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: yellow,
-                  selectedForegroundColor: const Color(0xFF161A21),
+                  selectedBackgroundColor: acento,
+                  selectedForegroundColor: sobreAcento,
                 ),
                 onSelectionChanged: (s) => actualizar(() => tipo = s.first),
               ),
@@ -201,8 +201,8 @@ Future<HoraViaje?> elegirHoraViaje(
                   key: const Key('departure-day'),
                   value: dia,
                   isExpanded: true,
-                  dropdownColor: const Color(0xFF20242C),
-                  style: const TextStyle(fontSize: 14, color: Colors.white),
+                  dropdownColor: elevada,
+                  style: TextStyle(fontSize: 14, color: textoPrincipal),
                   items: [
                     for (var i = 0; i < 7; i++)
                       DropdownMenuItem(
@@ -221,11 +221,11 @@ Future<HoraViaje?> elegirHoraViaje(
               SizedBox(
                 height: 150,
                 child: CupertinoTheme(
-                  data: const CupertinoThemeData(
+                  data: CupertinoThemeData(
                     brightness: Brightness.dark,
                     textTheme: CupertinoTextThemeData(
                       dateTimePickerTextStyle: TextStyle(
-                        color: Colors.white,
+                        color: textoPrincipal,
                         fontSize: 21,
                       ),
                     ),
@@ -249,7 +249,7 @@ Future<HoraViaje?> elegirHoraViaje(
                     key: const Key('depart-now'),
                     onPressed: () =>
                         Navigator.pop(hoja, const HoraViaje.ahora()),
-                    child: const Text(
+                    child: Text(
                       'Salir ahora',
                       style: TextStyle(color: subdued),
                     ),
@@ -258,8 +258,8 @@ Future<HoraViaje?> elegirHoraViaje(
                   FilledButton(
                     key: const Key('departure-done'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: yellow,
-                      foregroundColor: const Color(0xFF161A21),
+                      backgroundColor: acento,
+                      foregroundColor: sobreAcento,
                     ),
                     onPressed: () {
                       final m = DateTime(

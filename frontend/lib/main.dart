@@ -9,7 +9,7 @@
 //
 // Al abrir la app por primera vez se pregunta cómo compartir la ubicación:
 // exacta o aproximada dentro de un rango (lib/permiso_ubicacion.dart). La
-// elección se guarda y se cambia tocando el indicador del encabezado.
+// elección se guarda y se cambia en «Configuración» (engranaje del encabezado).
 //
 // La pantalla funciona en tres modos según de dónde salen los datos. Todo lo
 // que no es demo viene del backend Go (lib/via_api.dart y lib/rutas_osm.dart):
@@ -32,19 +32,18 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import 'hora_salida.dart';
 import 'mapa_low_poly.dart';
 import 'permiso_ubicacion.dart';
 import 'proponer_ruta.dart';
 import 'rutas_osm.dart';
+import 'tema.dart';
 import 'ubicacion.dart';
 import 'via_api.dart';
 
-/// Paleta compartida: amarillo de acento, fondo de tarjetas y texto secundario.
-const yellow = Color(0xFFF5CB45);
-const surface = Color(0xF01C2027);
-const subdued = Color(0xFFB1B6C0);
+// Colores: lib/tema.dart (paleta oscura o clara, elegida en «Configuración»).
 
 /// Horario que se puede elegir para la simulación y el perfil de demanda que
 /// usa. La punta mañana usa los datos de la punta tarde: la demanda de la
@@ -72,33 +71,47 @@ const horariosSimulacion = [
 /// Velocidades que se ofrecen para la simulación (veces el tiempo real).
 const velocidadesSimulacion = [1.0, 3.0, 5.0];
 
-/// Punto de entrada de la app.
-void main() => runApp(const MyApp());
+/// Desde este ancho de ventana (navegador de escritorio) la app usa la vista
+/// web: el mapa ocupa toda la ventana y los paneles van en una columna a la
+/// izquierda, sin el marco de teléfono.
+const anchoVistaWeb = 900.0;
 
-/// Raíz de la app: tema oscuro Material 3 con acento amarillo y la pantalla
-/// de conducción como inicio.
+/// Ancho de la columna de paneles de la vista web.
+const anchoPanelWeb = 400.0;
+
+bool esVistaWeb(double ancho) => ancho >= anchoVistaWeb;
+
+/// Punto de entrada de la app: carga el tema guardado (oscuro si no hay) antes
+/// de mostrar la primera pantalla.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final modo = await cargarTemaGuardado();
+  aplicarTema(modo, guardar: false);
+  ProponerRutaPageEstado.ultimaPaleta = paletaMapaDelTema(modo);
+  runApp(const MyApp());
+}
+
+/// Paleta del mapa que acompaña a cada tema: «Noche» con el oscuro y
+/// «Maqueta» con el claro.
+PaletaMapa paletaMapaDelTema(ModoTema modo) =>
+    modo == ModoTema.oscuro ? PaletaMapa.noche : PaletaMapa.maqueta;
+
+/// Raíz de la app: Material 3 con la paleta del tema elegido (lib/tema.dart) y
+/// la pantalla de conducción como inicio. Se redibuja al cambiar el tema.
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'Vía · Conducción',
-    theme: ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: const Color(0xFF0C0E12),
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: yellow,
-        brightness: Brightness.dark,
-        primary: yellow,
-        surface: surface,
-      ),
-      fontFamily: 'Segoe UI',
+  Widget build(BuildContext context) => ValueListenableBuilder<ModoTema>(
+    valueListenable: temaCambio,
+    builder: (context, _, _) => MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Vía · Conducción',
+      theme: temaMaterial(paleta),
+      // Todas las pantallas y paneles (Proponer ruta, Ajustes de simulación,
+      // ubicación) se abren dentro del marco de teléfono.
+      builder: (context, child) => MarcoTelefono(child: child!),
+      home: const MobilityPage(),
     ),
-    // Todas las pantallas y paneles (Proponer ruta, Ajustes de simulación,
-    // ubicación) se abren dentro del marco de teléfono.
-    builder: (context, child) => MarcoTelefono(child: child!),
-    home: const MobilityPage(),
   );
 }
 
@@ -106,7 +119,8 @@ class MyApp extends StatelessWidget {
 /// hasta 430 px de ancho y 900 de alto, centrado y con bordes redondeados. Va
 /// alrededor del navegador de la app, así que las pantallas que se abren
 /// encima (rutas, hojas inferiores, avisos) quedan dentro del marco y no
-/// ocupan toda la ventana. En un celular no hace nada.
+/// ocupan toda la ventana. En un celular no hace nada, y desde
+/// [anchoVistaWeb] tampoco: ahí la pantalla usa la vista web.
 class MarcoTelefono extends StatelessWidget {
   const MarcoTelefono({super.key, required this.child});
   final Widget child;
@@ -117,11 +131,13 @@ class MarcoTelefono extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, ventana) {
-      if (ventana.maxWidth <= 500) return child;
+      if (ventana.maxWidth <= 500 || esVistaWeb(ventana.maxWidth)) {
+        return child;
+      }
       final ancho = math.min(ventana.maxWidth, anchoMaximo);
       final alto = math.max(1.0, math.min(ventana.maxHeight - 32, altoMaximo));
       return ColoredBox(
-        color: const Color(0xFF0C0E12),
+        color: fondo,
         child: Center(
           child: SizedBox(
             key: const Key('marco-telefono'),
@@ -374,9 +390,8 @@ class _MobilityPageState extends State<MobilityPage> {
 
   /// Color del panel del semáforo según la fase: verde, amarillo, rojo o gris
   /// cuando no hay dato.
-  Color get signalColor => fase < 0
-      ? subdued
-      : [const Color(0xFF6BD5A0), yellow, const Color(0xFFFF7773)][fase];
+  Color get signalColor =>
+      fase < 0 ? subdued : [paleta.verde, paleta.ambar, paleta.rojo][fase];
 
   /// Título del panel del semáforo: el cruce en vivo, o un mensaje según el
   /// estado del recorrido (entrando a la vía, llegada, reinicio).
@@ -434,7 +449,21 @@ class _MobilityPageState extends State<MobilityPage> {
       });
     });
     cargarDestinos();
+    temaCambio.addListener(_alCambiarTema);
     WidgetsBinding.instance.addPostFrameCallback((_) => prepararUbicacion());
+  }
+
+  /// El tema cambió (desde «Configuración»): se redibuja con la nueva paleta.
+  void _alCambiarTema() {
+    if (mounted) setState(() {});
+  }
+
+  /// Cambia entre tema oscuro y claro; el mapa toma la paleta que acompaña a
+  /// cada uno.
+  void cambiarTema(ModoTema modo) {
+    if (modo == paleta.modo) return;
+    ProponerRutaPageEstado.ultimaPaleta = paletaMapaDelTema(modo);
+    aplicarTema(modo);
   }
 
   /// Al abrir: si el usuario nunca eligió cómo compartir su ubicación, se le
@@ -871,24 +900,21 @@ class _MobilityPageState extends State<MobilityPage> {
   Future<void> proponerRuta() async {
     if (navigating) await alternarRecorrido();
     if (!mounted) return;
-    final nueva = await Navigator.push<RutaPropuesta>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ProponerRutaPage(
-          buscador: widget.buscador,
-          enrutador: widget.enrutador,
-          constructorMapa: widget.constructorMapa,
-          origen: miUbicacion == null
-              ? null
-              : Lugar(
-                  'Mi ubicación',
-                  miUbicacion!.punto,
-                  detalle: preferencia?.exacta == true
-                      ? ''
-                      : 'aproximada, ${preferencia?.etiqueta ?? ''}',
-                ),
-          posicion: marcadorUsuario,
-        ),
+    final nueva = await abrirPagina<RutaPropuesta>(
+      ProponerRutaPage(
+        buscador: widget.buscador,
+        enrutador: widget.enrutador,
+        constructorMapa: widget.constructorMapa,
+        origen: miUbicacion == null
+            ? null
+            : Lugar(
+                'Mi ubicación',
+                miUbicacion!.punto,
+                detalle: preferencia?.exacta == true
+                    ? ''
+                    : 'aproximada, ${preferencia?.etiqueta ?? ''}',
+              ),
+        posicion: marcadorUsuario,
       ),
     );
     if (nueva == null || !mounted) return;
@@ -1028,15 +1054,15 @@ class _MobilityPageState extends State<MobilityPage> {
   Future<void> abrirConfiguracion() async {
     if (buscando) cerrarBusqueda();
     setState(() => capasAbiertas = false);
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ConfiguracionPage(
-          recorridosDemo: recorridosDemo,
-          bloqueado: navigating,
-          conSimulacion: destinos != null,
-          alCambiarRecorridosDemo: cambiarRecorridosDemo,
-        ),
+    await abrirPagina<void>(
+      ConfiguracionPage(
+        recorridosDemo: recorridosDemo,
+        bloqueado: navigating,
+        conSimulacion: destinos != null,
+        alCambiarRecorridosDemo: cambiarRecorridosDemo,
+        ubicacion: () => estadoUbicacion,
+        alCambiarUbicacion: () => cambiarUbicacion(),
+        alCambiarTema: cambiarTema,
       ),
     );
   }
@@ -1124,6 +1150,7 @@ class _MobilityPageState extends State<MobilityPage> {
   void dispose() {
     // Al salir, detiene el reloj y retira el vehículo si quedaba un viaje activo.
     timer.cancel();
+    temaCambio.removeListener(_alCambiarTema);
     _esperaBusqueda?.cancel();
     textoBusqueda.dispose();
     ajustesCambiaron.dispose();
@@ -1149,6 +1176,11 @@ class _MobilityPageState extends State<MobilityPage> {
       maintainBottomViewPadding: true,
       child: LayoutBuilder(
         builder: (context, viewport) {
+          // Navegador de escritorio: mapa a pantalla completa con paneles al
+          // costado (ver [vistaWeb]).
+          if (esVistaWeb(viewport.maxWidth)) {
+            return vistaWeb(viewport.maxHeight);
+          }
           final framed = viewport.maxWidth > 500;
           final availableHeight = math.max(
             1.0,
@@ -1187,17 +1219,17 @@ class _MobilityPageState extends State<MobilityPage> {
           label: 'Mapa de la ciudad en 3D, siguiendo tu ruta.',
           child: mapaPrincipal(),
         ),
-        const IgnorePointer(
+        IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Color(0xE611151D),
-                  Color(0x0011151D),
-                  Color(0x0011151D),
-                  Color(0xF011151D),
+                  fondo.withValues(alpha: .9),
+                  fondo.withValues(alpha: 0),
+                  fondo.withValues(alpha: 0),
+                  fondo.withValues(alpha: .94),
                 ],
                 stops: [0, .28, .70, 1],
               ),
@@ -1219,28 +1251,7 @@ class _MobilityPageState extends State<MobilityPage> {
             top: capaSemaforos ? 167 : 74,
             left: 16,
             right: 16,
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xC9181D25),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  enVivo
-                      ? '↑  Hacia ${viaje!.destino}'
-                      : propuesta != null
-                      ? propuesta!.pasos.first.indicacion
-                      : route == 0
-                      ? '↑  Continúa por Av. Alameda'
-                      : '↗  Hacia Parque Forestal',
-                  style: const TextStyle(color: yellow, fontSize: 11),
-                ),
-              ),
-            ),
+            child: Center(child: indicacionRuta()),
           ),
         // Abajo: el botón de capas (izquierda) y el de recentrar (derecha) van
         // siempre justo encima del panel, que crece con «Simular recorrido» y
@@ -1288,60 +1299,315 @@ class _MobilityPageState extends State<MobilityPage> {
     );
   }
 
-  /// Encabezado sin búsqueda abierta: lupa, marca, ubicación y modo.
-  Widget encabezado() => Row(
+  /// La pantalla se está mostrando con la vista web (ventana ancha).
+  bool get enWeb => esVistaWeb(MediaQuery.sizeOf(context).width);
+
+  /// Vista para el navegador de escritorio. Es la misma app con otra
+  /// disposición: el mapa ocupa toda la ventana; a la izquierda, una columna
+  /// con la búsqueda siempre visible y, debajo, el panel que en el celular va
+  /// abajo (capas, alternativas o recorrido); arriba al centro, el semáforo y
+  /// la indicación durante un recorrido; a la derecha, los controles del mapa.
+  ///
+  /// En la web el mapa es un elemento HTML que recibe los clics aunque haya
+  /// widgets encima; cada grupo de controles va en un [PointerInterceptor] para
+  /// que un clic en un panel no elija también un destino en el mapa.
+  Widget vistaWeb(double alto) => Stack(
+    key: const Key('web-view'),
+    fit: StackFit.expand,
     children: [
-      botonBuscar(),
-      const SizedBox(width: 8),
-      const Text(
-        'vía',
-        style: TextStyle(
-          fontSize: 25,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -1,
+      Semantics(
+        label: 'Mapa de la ciudad en 3D, siguiendo tu ruta.',
+        child: mapaPrincipal(),
+      ),
+      // La columna mide lo que sus paneles (hasta el alto de la ventana), para
+      // que el mapa siga recibiendo los clics debajo de ella.
+      Positioned(
+        top: 16,
+        left: 16,
+        width: anchoPanelWeb,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: math.max(120.0, alto - 32)),
+          child: PointerInterceptor(
+            child: Column(
+              key: const Key('web-sidebar'),
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                barraBusquedaWeb(),
+                const SizedBox(height: 10),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: buscando
+                        ? resultadosDeBusqueda()
+                        : capasAbiertas
+                        ? panelCapas()
+                        : eligiendoAlternativa
+                        ? panelAlternativas()
+                        : hayPanelRecorrido
+                        ? routeControls()
+                        : tarjetaInicioWeb(),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-      Expanded(
-        child: Align(
-          alignment: Alignment.centerRight,
-          child: indicadorUbicacion(),
+      if (muestraGuia)
+        Positioned(
+          top: 16,
+          left: anchoPanelWeb + 48,
+          right: 120,
+          child: Center(
+            child: PointerInterceptor(
+              child: SizedBox(
+                width: 400,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (capaSemaforos) trafficLight(),
+                    const SizedBox(height: 10),
+                    indicacionRuta(),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
+      // A la izquierda de la brújula del mapa, que en la web va arriba a la
+      // derecha.
+      Positioned(
+        top: 12,
+        right: 56,
+        child: PointerInterceptor(child: botonConfiguracion()),
       ),
-      const SizedBox(width: 9),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-        decoration: BoxDecoration(
-          color: yellow.withValues(alpha: .12),
-          borderRadius: BorderRadius.circular(6),
+      Positioned(
+        right: 16,
+        bottom: 40,
+        child: PointerInterceptor(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!capasAbiertas) ...[botonCapas(), const SizedBox(height: 10)],
+              botonRecentrar(),
+            ],
+          ),
         ),
-        child: Text(
-          enVivo ? 'EN VIVO' : 'DEMO',
-          key: const Key('mode-chip'),
-          style: const TextStyle(fontSize: 8, color: yellow, letterSpacing: 1),
-        ),
-      ),
-      IconButton(
-        key: const Key('settings-button'),
-        tooltip: 'Configuración',
-        onPressed: abrirConfiguracion,
-        visualDensity: VisualDensity.compact,
-        icon: const Icon(Icons.settings_outlined, color: subdued, size: 20),
       ),
     ],
+  );
+
+  /// Búsqueda de la vista web: siempre abierta. Al escribir o hacer clic se
+  /// muestran los resultados en la columna; la ✕ la vacía y vuelve al panel.
+  Widget barraBusquedaWeb() => Container(
+    key: const Key('search-bar'),
+    height: 48,
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    decoration: cardDecoration().copyWith(
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Row(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Icon(
+            Icons.search_rounded,
+            color: navigating ? subdued : acento,
+            size: 20,
+          ),
+        ),
+        Expanded(
+          child: TextField(
+            key: const Key('map-search-field'),
+            controller: textoBusqueda,
+            enabled: !navigating,
+            textInputAction: TextInputAction.search,
+            onTap: () {
+              if (!buscando) abrirBusqueda();
+            },
+            onChanged: (t) {
+              if (!buscando) abrirBusqueda();
+              alEscribirBusqueda(t);
+            },
+            onSubmitted: (t) {
+              if (t.trim().isEmpty) return;
+              _esperaBusqueda?.cancel();
+              buscarLugares(t.trim());
+            },
+            style: const TextStyle(fontSize: 14),
+            decoration: InputDecoration(
+              hintText: navigating
+                  ? 'Termina el recorrido para buscar otro destino'
+                  : '¿A dónde vas?',
+              hintStyle: TextStyle(color: subdued, fontSize: 14),
+              border: InputBorder.none,
+              isDense: true,
+            ),
+          ),
+        ),
+        if (buscandoLugares)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2, color: acento),
+            ),
+          ),
+        if (buscando)
+          IconButton(
+            key: const Key('close-search'),
+            tooltip: 'Cerrar búsqueda',
+            onPressed: () {
+              cerrarBusqueda();
+              FocusScope.of(context).unfocus();
+            },
+            icon: Icon(Icons.close_rounded, color: subdued, size: 20),
+          ),
+      ],
+    ),
+  );
+
+  /// Columna de la vista web sin ruta elegida: cómo empezar.
+  Widget tarjetaInicioWeb() => Container(
+    key: const Key('web-start'),
+    padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+    decoration: cardDecoration(),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.alt_route_rounded, color: acento, size: 19),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text(
+                '¿A dónde vas?',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Busca un lugar o haz clic en el mapa para elegir el destino. '
+          'Verás hasta 3 rutas ordenadas por los minutos que demoran según la '
+          'simulación de Las Condes y Providencia, con sus tramos '
+          'congestionados.',
+          style: TextStyle(fontSize: 11, color: subdued, height: 1.4),
+        ),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const Key('web-propose-route'),
+            onPressed: proponerRuta,
+            style: TextButton.styleFrom(
+              foregroundColor: acento,
+              padding: EdgeInsets.zero,
+            ),
+            icon: const Icon(Icons.add_road_rounded, size: 18),
+            label: const Text(
+              'Proponer ruta con paradas',
+              style: TextStyle(fontSize: 12),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  /// Abre [pagina] («Configuración», «Proponer ruta»). En el celular, como
+  /// pantalla completa; en la vista web, como ventana del tamaño de un
+  /// teléfono centrada sobre el mapa. Devuelve lo que la página entrega con
+  /// `Navigator.pop`.
+  Future<T?> abrirPagina<T>(Widget pagina) {
+    if (!enWeb) {
+      return Navigator.push<T>(
+        context,
+        MaterialPageRoute(builder: (_) => pagina),
+      );
+    }
+    return showDialog<T>(
+      context: context,
+      builder: (dialogo) {
+        final ventana = MediaQuery.sizeOf(dialogo);
+        final tamano = Size(
+          MarcoTelefono.anchoMaximo,
+          math.max(
+            480.0,
+            math.min(ventana.height - 64, MarcoTelefono.altoMaximo),
+          ),
+        );
+        return Dialog(
+          insetPadding: const EdgeInsets.all(32),
+          clipBehavior: Clip.antiAlias,
+          backgroundColor: fondo,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: SizedBox.fromSize(
+            size: tamano,
+            child: MediaQuery(
+              data: MediaQuery.of(dialogo).copyWith(size: tamano),
+              child: pagina,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Encabezado sin búsqueda abierta: solo la lupa (izquierda) y el engranaje
+  /// de «Configuración» (derecha), donde están la ubicación y los recorridos de
+  /// demostración.
+  Widget encabezado() =>
+      Row(children: [botonBuscar(), const Spacer(), botonConfiguracion()]);
+
+  /// Engranaje que abre «Configuración».
+  Widget botonConfiguracion() => Material(
+    color: surface,
+    shape: CircleBorder(side: BorderSide(color: borde)),
+    child: IconButton(
+      key: const Key('settings-button'),
+      tooltip: 'Configuración',
+      onPressed: abrirConfiguracion,
+      icon: Icon(Icons.settings_outlined, color: subdued, size: 22),
+    ),
+  );
+
+  /// Indicación de la ruta («↑ Hacia …») que acompaña al semáforo.
+  Widget indicacionRuta() => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      color: surface,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Text(
+      enVivo
+          ? '↑  Hacia ${viaje!.destino}'
+          : propuesta != null
+          ? propuesta!.pasos.first.indicacion
+          : route == 0
+          ? '↑  Continúa por Av. Alameda'
+          : '↗  Hacia Parque Forestal',
+      style: TextStyle(color: acento, fontSize: 11),
+    ),
   );
 
   /// Botón redondo de la lupa: se expande en la barra de búsqueda. Durante un
   /// recorrido no se puede buscar otro destino.
   Widget botonBuscar() => Material(
     color: surface,
-    shape: const CircleBorder(side: BorderSide(color: Color(0xFF454A53))),
+    shape: CircleBorder(side: BorderSide(color: borde)),
     child: IconButton(
       key: const Key('search-button'),
       tooltip: 'Buscar destino',
       onPressed: navigating ? null : abrirBusqueda,
       icon: Icon(
         Icons.search_rounded,
-        color: navigating ? subdued : yellow,
+        color: navigating ? subdued : acento,
         size: 22,
       ),
     ),
@@ -1362,7 +1628,7 @@ class _MobilityPageState extends State<MobilityPage> {
           key: const Key('close-search'),
           tooltip: 'Cerrar búsqueda',
           onPressed: cerrarBusqueda,
-          icon: const Icon(Icons.arrow_back_rounded, color: subdued, size: 20),
+          icon: Icon(Icons.arrow_back_rounded, color: subdued, size: 20),
         ),
         Expanded(
           child: TextField(
@@ -1377,7 +1643,7 @@ class _MobilityPageState extends State<MobilityPage> {
               buscarLugares(t.trim());
             },
             style: const TextStyle(fontSize: 14),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: '¿A dónde vas?',
               hintStyle: TextStyle(color: subdued, fontSize: 14),
               border: InputBorder.none,
@@ -1386,12 +1652,12 @@ class _MobilityPageState extends State<MobilityPage> {
           ),
         ),
         if (buscandoLugares)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(12),
             child: SizedBox(
               width: 16,
               height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2, color: yellow),
+              child: CircularProgressIndicator(strokeWidth: 2, color: acento),
             ),
           ),
       ],
@@ -1414,7 +1680,7 @@ class _MobilityPageState extends State<MobilityPage> {
             child: Text(
               avisoBusqueda!,
               key: const Key('search-error'),
-              style: const TextStyle(fontSize: 11, color: Color(0xFFFF7773)),
+              style: TextStyle(fontSize: 11, color: paleta.rojo),
             ),
           ),
         for (var i = 0; i < resultadosBusqueda.length; i++)
@@ -1425,7 +1691,7 @@ class _MobilityPageState extends State<MobilityPage> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               child: Row(
                 children: [
-                  const Icon(Icons.place_outlined, color: subdued, size: 18),
+                  Icon(Icons.place_outlined, color: subdued, size: 18),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -1445,10 +1711,7 @@ class _MobilityPageState extends State<MobilityPage> {
                             resultadosBusqueda[i].detalle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: subdued,
-                            ),
+                            style: TextStyle(fontSize: 10, color: subdued),
                           ),
                       ],
                     ),
@@ -1458,7 +1721,7 @@ class _MobilityPageState extends State<MobilityPage> {
             ),
           ),
         if (resultadosBusqueda.isEmpty && avisoBusqueda == null)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             child: Text(
               'También puedes tocar el mapa para elegir el destino',
@@ -1473,18 +1736,18 @@ class _MobilityPageState extends State<MobilityPage> {
             cerrarBusqueda();
             proponerRuta();
           },
-          child: const Padding(
+          child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
-                Icon(Icons.add_road_rounded, color: yellow, size: 18),
+                Icon(Icons.add_road_rounded, color: acento, size: 18),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Proponer ruta con paradas',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: yellow),
+                    style: TextStyle(fontSize: 12, color: acento),
                   ),
                 ),
               ],
@@ -1500,16 +1763,16 @@ class _MobilityPageState extends State<MobilityPage> {
   Widget botonCapas() => Badge(
     label: Text('$capasActivas'),
     isLabelVisible: capasActivas > 0,
-    backgroundColor: yellow,
-    textColor: const Color(0xFF161A21),
+    backgroundColor: acento,
+    textColor: sobreAcento,
     child: Material(
       color: surface,
-      shape: const CircleBorder(side: BorderSide(color: Color(0xFF454A53))),
+      shape: CircleBorder(side: BorderSide(color: borde)),
       child: IconButton(
         key: const Key('layers-button'),
         tooltip: 'Capas del mapa',
         onPressed: abrirCapas,
-        icon: const Icon(Icons.layers_outlined, color: yellow, size: 20),
+        icon: Icon(Icons.layers_outlined, color: acento, size: 20),
       ),
     ),
   );
@@ -1526,7 +1789,7 @@ class _MobilityPageState extends State<MobilityPage> {
       children: [
         Row(
           children: [
-            const Icon(Icons.layers_outlined, color: yellow, size: 19),
+            Icon(Icons.layers_outlined, color: acento, size: 19),
             const SizedBox(width: 8),
             const Expanded(
               child: Text(
@@ -1535,11 +1798,11 @@ class _MobilityPageState extends State<MobilityPage> {
               ),
             ),
             IconButton(
-              key: const Key('close-layers'),
+              key: Key('close-layers'),
               tooltip: 'Cerrar capas',
               onPressed: cerrarCapas,
               visualDensity: VisualDensity.compact,
-              icon: const Icon(
+              icon: Icon(
                 Icons.keyboard_arrow_down_rounded,
                 color: subdued,
                 size: 22,
@@ -1568,7 +1831,7 @@ class _MobilityPageState extends State<MobilityPage> {
         ),
         if (capaCongestion)
           Padding(
-            padding: const EdgeInsets.only(left: 38, bottom: 4),
+            padding: EdgeInsets.only(left: 38, bottom: 4),
             child: leyendaTrafico(),
           ),
         filaCapa(
@@ -1579,27 +1842,27 @@ class _MobilityPageState extends State<MobilityPage> {
           valor: capaSemaforos,
           alCambiar: (v) => setState(() => capaSemaforos = v),
         ),
-        const SizedBox(height: 4),
-        const Text(
+        SizedBox(height: 4),
+        Text(
           'Datos de la simulación de Las Condes y Providencia',
           style: TextStyle(fontSize: 9, color: subdued),
         ),
-        const SizedBox(height: 9),
+        SizedBox(height: 9),
         Padding(
-          padding: const EdgeInsets.only(right: 4),
+          padding: EdgeInsets.only(right: 4),
           child: SizedBox(
             height: 40,
             child: FilledButton(
-              key: const Key('layers-done'),
+              key: Key('layers-done'),
               onPressed: cerrarCapas,
               style: FilledButton.styleFrom(
-                backgroundColor: yellow,
-                foregroundColor: const Color(0xFF161A21),
+                backgroundColor: acento,
+                foregroundColor: sobreAcento,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              child: const Text(
+              child: Text(
                 'Listo',
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
@@ -1620,35 +1883,29 @@ class _MobilityPageState extends State<MobilityPage> {
     required ValueChanged<bool> alCambiar,
   }) => MergeSemantics(
     child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
           Container(
             width: 30,
             height: 30,
             decoration: BoxDecoration(
-              color: yellow.withValues(alpha: .12),
+              color: acento.withValues(alpha: .12),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icono, color: yellow, size: 17),
+            child: Icon(icono, color: acento, size: 17),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   titulo,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(height: 1),
-                Text(
-                  detalle,
-                  style: const TextStyle(fontSize: 10, color: subdued),
-                ),
+                SizedBox(height: 1),
+                Text(detalle, style: TextStyle(fontSize: 10, color: subdued)),
               ],
             ),
           ),
@@ -1667,7 +1924,9 @@ class _MobilityPageState extends State<MobilityPage> {
           radioM: miUbicacion!.precisionM ?? 0,
         );
 
-  static const _hexFase = ['#6BD5A0', '#F5CB45', '#FF7773'];
+  static List<String> get _hexFase => [
+    for (final c in [paleta.verde, paleta.ambar, paleta.rojo]) PaletaVia.hex(c),
+  ];
 
   /// Mapa navegable de fondo: la ruta elegida (propuesta o de la simulación)
   /// con sus paradas y semáforos (el próximo con su color actual) y el usuario
@@ -1686,7 +1945,7 @@ class _MobilityPageState extends State<MobilityPage> {
     SemaforoMapa? destacado;
     final semaforos = <SemaforoMapa>[
       if (capaSemaforos)
-        for (final s in ruta?.semaforos ?? const <SemaforoEnRuta>[])
+        for (final s in ruta?.semaforos ?? <SemaforoEnRuta>[])
           if (s.punto != null) SemaforoMapa(s.id, s.punto!),
     ];
     if (proximo != null && proximo.id.isNotEmpty) {
@@ -1716,8 +1975,8 @@ class _MobilityPageState extends State<MobilityPage> {
       elegida: eligiendoAlternativa ? elegidaVisible : 0,
       tramosElegida: [
         if (capaCongestion)
-          for (final t in ruta?.trafico ?? const <TramoTrafico>[])
-            TramoColor(t.trazado, t.nivel.color),
+          for (final t in ruta?.trafico ?? <TramoTrafico>[])
+            TramoColor(t.trazado, PaletaVia.hex(paleta.nivel(t.nivel))),
       ],
       paleta: ProponerRutaPageEstado.ultimaPaleta,
       alTocar: tocarMapa,
@@ -1726,25 +1985,27 @@ class _MobilityPageState extends State<MobilityPage> {
           ? MarcadorPosicion(vehiculo, vehiculo: true)
           : marcadorUsuario,
       proximo: destacado,
-      colorProximo: fase < 0 ? '#8A909B' : _hexFase[fase],
+      colorProximo: fase < 0 ? PaletaVia.hex(paleta.sinDato) : _hexFase[fase],
       alInteractuar: dejarDeSeguir,
       zoom: 16,
       inclinacion: MapaLowPoly.inclinacionConduccion,
       // Brújula y atribución van a la izquierda, sobre el panel de recorrido y
       // el botón de capas, para que no queden detrás de ellos.
-      margenInferior: 270,
+      // En la vista web no hay panel abajo: la columna va a la izquierda.
+      margenInferior: enWeb ? 0 : 270,
+      margenIzquierdo: enWeb ? anchoPanelWeb + 16 : 0,
     );
     return KeyedSubtree(
-      key: const Key('main-map'),
+      key: Key('main-map'),
       child: (widget.constructorMapa ?? MapaLowPoly.new)(datos),
     );
   }
 
-  /// Indicador del encabezado: cómo se comparte la ubicación. Tocarlo abre la
-  /// hoja para cambiarlo.
-  Widget indicadorUbicacion() {
+  /// Cómo se comparte la ubicación, con su ícono, para «Configuración»:
+  /// «Exacta», «~ 500 m», «Sin ubicación», «Sin permiso»…
+  (IconData, String) get estadoUbicacion {
     final pref = preferencia;
-    final (icono, texto) = switch ((pref, permiso)) {
+    return switch ((pref, permiso)) {
       (null, _) => (Icons.location_searching_rounded, 'Ubicación'),
       (final p?, _) when !p.activa => (
         Icons.location_off_outlined,
@@ -1763,68 +2024,36 @@ class _MobilityPageState extends State<MobilityPage> {
         p.etiqueta,
       ),
     };
-    return Semantics(
-      button: true,
-      label: 'Ubicación: $texto. Toca para cambiarla.',
-      child: InkWell(
-        key: const Key('location-chip'),
-        borderRadius: BorderRadius.circular(8),
-        onTap: () => cambiarUbicacion(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icono, color: subdued, size: 13),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  texto,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: subdued, fontSize: 11),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   /// Vuelve a centrar la cámara (ver [recentrar]). Relleno mientras sigue al
   /// usuario, de contorno cuando el usuario movió el mapa.
   Widget botonRecentrar() => Material(
     color: surface,
-    shape: const CircleBorder(side: BorderSide(color: Color(0xFF454A53))),
+    shape: CircleBorder(side: BorderSide(color: borde)),
     child: IconButton(
-      key: const Key('recenter'),
+      key: Key('recenter'),
       tooltip: 'Recentrar el mapa',
       onPressed: recentrar,
       icon: Icon(
         siguiendo
             ? Icons.my_location_rounded
             : Icons.location_searching_rounded,
-        color: yellow,
+        color: acento,
         size: 20,
       ),
     ),
   );
 
-  /// Estilo común de las tarjetas: fondo oscuro, borde y sombra suave.
-  BoxDecoration cardDecoration({Color border = const Color(0xFF454A53)}) =>
-      BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x33000000),
-            blurRadius: 18,
-            offset: Offset(0, 6),
-          ),
-        ],
-      );
+  /// Estilo común de las tarjetas: superficie del tema, borde y sombra suave.
+  BoxDecoration cardDecoration({Color? border}) => BoxDecoration(
+    color: surface,
+    borderRadius: BorderRadius.circular(16),
+    border: Border.all(color: border ?? borde),
+    boxShadow: [
+      BoxShadow(color: paleta.sombra, blurRadius: 18, offset: Offset(0, 6)),
+    ],
+  );
 
   /// Panel «Próximo semáforo»: luces, nombre del cruce, cambio que viene y
   /// segundos que faltan.
@@ -1837,7 +2066,7 @@ class _MobilityPageState extends State<MobilityPage> {
         Container(
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            color: const Color(0xFF0E1117),
+            color: fondo,
             borderRadius: BorderRadius.circular(9),
           ),
           child: Column(
@@ -1849,9 +2078,7 @@ class _MobilityPageState extends State<MobilityPage> {
                 margin: const EdgeInsets.all(2),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: fase == [2, 1, 0][i]
-                      ? signalColor
-                      : const Color(0xFF343943),
+                  color: fase == [2, 1, 0][i] ? signalColor : elevada,
                 ),
               ),
             ),
@@ -1862,7 +2089,7 @@ class _MobilityPageState extends State<MobilityPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'PRÓXIMO SEMÁFORO',
                 style: TextStyle(
                   color: subdued,
@@ -1905,7 +2132,7 @@ class _MobilityPageState extends State<MobilityPage> {
             ),
             Text(
               semaforoVivo?.exacto == false ? 'estimado' : 'para cambiar',
-              style: const TextStyle(color: subdued, fontSize: 8),
+              style: TextStyle(color: subdued, fontSize: 8),
             ),
           ],
         ),
@@ -1920,9 +2147,9 @@ class _MobilityPageState extends State<MobilityPage> {
     height: 34,
     child: Row(
       children: [
-        const Icon(Icons.directions_car_outlined, color: subdued, size: 16),
+        Icon(Icons.directions_car_outlined, color: subdued, size: 16),
         const SizedBox(width: 8),
-        const Expanded(
+        Expanded(
           child: Text(
             'Simular recorrido',
             style: TextStyle(fontSize: 11, color: subdued),
@@ -1963,9 +2190,9 @@ class _MobilityPageState extends State<MobilityPage> {
         height: 30,
         child: Row(
           children: [
-            const Icon(Icons.tune_rounded, color: subdued, size: 16),
+            Icon(Icons.tune_rounded, color: subdued, size: 16),
             const SizedBox(width: 8),
-            const Expanded(
+            Expanded(
               child: Text(
                 'Ajustes de simulación',
                 style: TextStyle(fontSize: 11, color: subdued),
@@ -1974,7 +2201,7 @@ class _MobilityPageState extends State<MobilityPage> {
             Text(
               resumen,
               key: const Key('sim-settings-summary'),
-              style: const TextStyle(fontSize: 11, color: yellow),
+              style: TextStyle(fontSize: 11, color: acento),
             ),
             Icon(
               navigating
@@ -1994,7 +2221,7 @@ class _MobilityPageState extends State<MobilityPage> {
   /// horario reinicia la simulación por unos segundos.
   Future<void> abrirAjustesSim() => showModalBottomSheet<void>(
     context: context,
-    backgroundColor: const Color(0xFF1C2027),
+    backgroundColor: paleta.superficieOpaca,
     builder: (hoja) => ValueListenableBuilder<int>(
       // La hoja se redibuja cada vez que cambian los ajustes de la página.
       valueListenable: ajustesCambiaron,
@@ -2006,7 +2233,7 @@ class _MobilityPageState extends State<MobilityPage> {
         final a = ajustesSim;
         Widget titulo(String t) => Padding(
           padding: const EdgeInsets.only(top: 14, bottom: 6),
-          child: Text(t, style: const TextStyle(fontSize: 12, color: subdued)),
+          child: Text(t, style: TextStyle(fontSize: 12, color: subdued)),
         );
         return SafeArea(
           child: Padding(
@@ -2020,7 +2247,7 @@ class _MobilityPageState extends State<MobilityPage> {
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Se aplican a la simulación completa. Durante un recorrido '
                   'quedan fijos.',
                   style: TextStyle(fontSize: 11, color: subdued),
@@ -2061,7 +2288,7 @@ class _MobilityPageState extends State<MobilityPage> {
                       ? 'Reiniciando la simulación con el nuevo horario…'
                       : horarioActual.nota,
                   key: const Key('sim-settings-note'),
-                  style: const TextStyle(fontSize: 11, color: subdued),
+                  style: TextStyle(fontSize: 11, color: subdued),
                 ),
                 Align(
                   alignment: Alignment.centerRight,
@@ -2083,9 +2310,6 @@ class _MobilityPageState extends State<MobilityPage> {
   static String _km(double valor) =>
       valor.toStringAsFixed(1).replaceAll('.', ',');
 
-  static Color _colorHex(String hex) =>
-      Color(int.parse('FF${hex.substring(1)}', radix: 16));
-
   /// Panel que reemplaza a los controles de recorrido mientras se elige entre
   /// las rutas hacia el punto tocado en el mapa: minutos según la simulación,
   /// kilómetros con tráfico de cada una y por qué se recomienda la primera.
@@ -2104,7 +2328,7 @@ class _MobilityPageState extends State<MobilityPage> {
         children: [
           Row(
             children: [
-              const Icon(Icons.alt_route_rounded, color: yellow, size: 19),
+              Icon(Icons.alt_route_rounded, color: acento, size: 19),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -2122,7 +2346,7 @@ class _MobilityPageState extends State<MobilityPage> {
                 tooltip: 'Cerrar',
                 onPressed: cerrarAlternativas,
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.close, size: 18, color: subdued),
+                icon: Icon(Icons.close, size: 18, color: subdued),
               ),
             ],
           ),
@@ -2134,18 +2358,15 @@ class _MobilityPageState extends State<MobilityPage> {
               children: [
                 BotonHoraSalida(hora: horaViaje, alCambiar: cambiarHoraViaje),
                 if (calculandoAlternativas)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 10),
-                    child: LinearProgressIndicator(minHeight: 2, color: yellow),
+                    child: LinearProgressIndicator(minHeight: 2, color: acento),
                   ),
                 if (avisoAlternativas != null)
                   Text(
                     avisoAlternativas!,
                     key: const Key('alternatives-error'),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFFFF7773),
-                    ),
+                    style: TextStyle(fontSize: 11, color: paleta.rojo),
                   ),
                 for (var i = 0; i < visibles.length; i++) filaAlternativa(i),
                 if (ocultas > 0)
@@ -2156,7 +2377,7 @@ class _MobilityPageState extends State<MobilityPage> {
                           ? '1 alternativa oculta: activa «Recorridos alternativos» en Capas'
                           : '$ocultas alternativas ocultas: activa «Recorridos alternativos» en Capas',
                       key: const Key('alternatives-hidden'),
-                      style: const TextStyle(fontSize: 10, color: subdued),
+                      style: TextStyle(fontSize: 10, color: subdued),
                     ),
                   ),
                 if (elegida != null) ...[
@@ -2164,7 +2385,7 @@ class _MobilityPageState extends State<MobilityPage> {
                   Text(
                     razonAlternativa(elegida),
                     key: const Key('alternatives-reason'),
-                    style: const TextStyle(fontSize: 10, color: subdued),
+                    style: TextStyle(fontSize: 10, color: subdued),
                   ),
                   if (capaCongestion && elegida.trafico.isNotEmpty) ...[
                     const SizedBox(height: 6),
@@ -2177,8 +2398,8 @@ class _MobilityPageState extends State<MobilityPage> {
                       key: const Key('use-alternative'),
                       onPressed: usarAlternativa,
                       style: FilledButton.styleFrom(
-                        backgroundColor: yellow,
-                        foregroundColor: const Color(0xFF161A21),
+                        backgroundColor: acento,
+                        foregroundColor: sobreAcento,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -2217,10 +2438,10 @@ class _MobilityPageState extends State<MobilityPage> {
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Material(
-        color: activa ? yellow.withValues(alpha: .12) : Colors.transparent,
+        color: activa ? acento.withValues(alpha: .12) : Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: activa ? yellow : const Color(0xFF454A53)),
+          side: BorderSide(color: activa ? acento : borde),
         ),
         child: InkWell(
           key: Key('map-alternative-$i'),
@@ -2239,7 +2460,7 @@ class _MobilityPageState extends State<MobilityPage> {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: activa ? yellow : Colors.white,
+                          color: activa ? acento : textoPrincipal,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -2253,7 +2474,7 @@ class _MobilityPageState extends State<MobilityPage> {
                                 ? 'sin tramos congestionados'
                                 : '${_km(congestion)} km con tráfico',
                         ].join(' · '),
-                        style: const TextStyle(fontSize: 10, color: subdued),
+                        style: TextStyle(fontSize: 10, color: subdued),
                       ),
                     ],
                   ),
@@ -2263,7 +2484,7 @@ class _MobilityPageState extends State<MobilityPage> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: activa ? yellow : Colors.white,
+                    color: activa ? acento : textoPrincipal,
                   ),
                 ),
               ],
@@ -2310,12 +2531,12 @@ class _MobilityPageState extends State<MobilityPage> {
               width: 14,
               height: 4,
               decoration: BoxDecoration(
-                color: _colorHex(nivel.color),
+                color: paleta.nivel(nivel),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
             const SizedBox(width: 4),
-            Text(nombre, style: const TextStyle(fontSize: 9, color: subdued)),
+            Text(nombre, style: TextStyle(fontSize: 9, color: subdued)),
           ],
         ),
     ],
@@ -2333,7 +2554,7 @@ class _MobilityPageState extends State<MobilityPage> {
       children: [
         Row(
           children: [
-            const Icon(Icons.near_me_outlined, color: yellow, size: 19),
+            Icon(Icons.near_me_outlined, color: acento, size: 19),
             const SizedBox(width: 8),
             Expanded(
               child: DropdownButtonHideUnderline(
@@ -2342,8 +2563,8 @@ class _MobilityPageState extends State<MobilityPage> {
                   value: route,
                   isExpanded: true,
                   isDense: true,
-                  dropdownColor: const Color(0xFF20242C),
-                  style: const TextStyle(fontSize: 12, color: Colors.white),
+                  dropdownColor: elevada,
+                  style: TextStyle(fontSize: 12, color: textoPrincipal),
                   items: [
                     // Recorridos de demostración, solo si están activados en
                     // «Configuración».
@@ -2389,7 +2610,7 @@ class _MobilityPageState extends State<MobilityPage> {
               visualDensity: VisualDensity.compact,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints.tightFor(width: 32, height: 28),
-              icon: const Icon(Icons.add_road_rounded, color: yellow, size: 19),
+              icon: Icon(Icons.add_road_rounded, color: acento, size: 19),
             ),
           ],
         ),
@@ -2408,7 +2629,7 @@ class _MobilityPageState extends State<MobilityPage> {
                 : propuesta != null
                 ? 'Desde ${propuesta!.paradas.first.nombre} · ${propuesta!.minutos.round()} min'
                 : 'Desde Plaza de Armas · ${(distance * 2.5).round()} min',
-            style: const TextStyle(fontSize: 10, color: subdued),
+            style: TextStyle(fontSize: 10, color: subdued),
           ),
         ),
         const SizedBox(height: 9),
@@ -2418,8 +2639,8 @@ class _MobilityPageState extends State<MobilityPage> {
           child: FilledButton.icon(
             onPressed: alternarRecorrido,
             style: FilledButton.styleFrom(
-              backgroundColor: yellow,
-              foregroundColor: const Color(0xFF161A21),
+              backgroundColor: acento,
+              foregroundColor: sobreAcento,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -2441,19 +2662,33 @@ class _MobilityPageState extends State<MobilityPage> {
   );
 }
 
-/// Vista «Configuración», que se abre con el engranaje del encabezado. Aquí se
-/// activan los recorridos de demostración, que ya no aparecen al abrir la app.
+/// Vista «Configuración», que se abre con el engranaje del encabezado: cómo se
+/// comparte la ubicación y los recorridos de demostración, que ya no aparecen
+/// al abrir la app.
 class ConfiguracionPage extends StatefulWidget {
   const ConfiguracionPage({
     super.key,
     required this.recorridosDemo,
     required this.alCambiarRecorridosDemo,
+    required this.ubicacion,
+    required this.alCambiarUbicacion,
+    required this.alCambiarTema,
     this.bloqueado = false,
     this.conSimulacion = false,
   });
 
   final bool recorridosDemo;
   final ValueChanged<bool> alCambiarRecorridosDemo;
+
+  /// Estado actual de la ubicación (ícono y texto, p. ej. «Exacta»). Es una
+  /// función para leerlo de nuevo después de cambiarlo.
+  final (IconData, String) Function() ubicacion;
+
+  /// Abre la hoja «¿Cómo quieres compartir tu ubicación?».
+  final Future<void> Function() alCambiarUbicacion;
+
+  /// Cambia entre tema oscuro y claro (el vigente está en [paleta]).
+  final ValueChanged<ModoTema> alCambiarTema;
 
   /// Hay un recorrido en curso: los ajustes quedan fijos hasta finalizarlo.
   final bool bloqueado;
@@ -2468,6 +2703,14 @@ class ConfiguracionPage extends StatefulWidget {
 class _ConfiguracionPageState extends State<ConfiguracionPage> {
   late bool recorridosDemo = widget.recorridosDemo;
 
+  static Widget titulo(String texto) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+    child: Text(
+      texto,
+      style: TextStyle(fontSize: 11, color: subdued, letterSpacing: .8),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Configuración')),
@@ -2475,16 +2718,68 @@ class _ConfiguracionPageState extends State<ConfiguracionPage> {
       key: const Key('settings-page'),
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Text(
-            'RECORRIDOS',
-            style: TextStyle(fontSize: 11, color: subdued, letterSpacing: .8),
+        titulo('UBICACIÓN'),
+        Builder(
+          builder: (_) {
+            final (icono, texto) = widget.ubicacion();
+            return ListTile(
+              key: const Key('location-settings'),
+              leading: Icon(icono, color: acento),
+              title: const Text('Compartir ubicación'),
+              subtitle: Text(
+                texto,
+                key: const Key('location-settings-value'),
+                style: TextStyle(fontSize: 12, color: subdued),
+              ),
+              trailing: Icon(Icons.chevron_right_rounded, color: subdued),
+              onTap: () async {
+                await widget.alCambiarUbicacion();
+                if (mounted) setState(() {});
+              },
+            );
+          },
+        ),
+        const Divider(height: 24),
+        titulo('APARIENCIA'),
+        ListTile(
+          leading: Icon(Icons.palette_outlined, color: acento),
+          title: const Text('Tema'),
+          subtitle: Text(
+            paleta.modo == ModoTema.oscuro
+                ? 'Oscuro, para conducir'
+                : 'Claro, para el día',
+            style: TextStyle(fontSize: 12, color: subdued),
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: SegmentedButton<ModoTema>(
+            key: const Key('theme-selector'),
+            segments: const [
+              ButtonSegment(
+                value: ModoTema.oscuro,
+                label: Text('Oscuro', key: Key('theme-dark')),
+                icon: Icon(Icons.dark_mode_outlined),
+              ),
+              ButtonSegment(
+                value: ModoTema.claro,
+                label: Text('Claro', key: Key('theme-light')),
+                icon: Icon(Icons.light_mode_outlined),
+              ),
+            ],
+            selected: {paleta.modo},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) {
+              widget.alCambiarTema(s.first);
+              setState(() {});
+            },
+          ),
+        ),
+        const Divider(height: 24),
+        titulo('RECORRIDOS'),
         SwitchListTile(
           key: const Key('demo-routes-switch'),
-          secondary: const Icon(Icons.route_outlined, color: yellow),
+          secondary: Icon(Icons.route_outlined, color: acento),
           title: const Text('Recorridos de demostración'),
           subtitle: Text(
             widget.bloqueado
@@ -2494,7 +2789,7 @@ class _ConfiguracionPageState extends State<ConfiguracionPage> {
                       'para probar la app sin moverte'
                 : 'Sin conexión con la simulación: dos recorridos de '
                       'ejemplo con datos fijos',
-            style: const TextStyle(fontSize: 12, color: subdued),
+            style: TextStyle(fontSize: 12, color: subdued),
           ),
           value: recorridosDemo,
           onChanged: widget.bloqueado

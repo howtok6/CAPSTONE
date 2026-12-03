@@ -80,8 +80,9 @@ class PreferenciaUbicacion {
     ModoUbicacion.desactivada => 'Sin ubicación',
   };
 
-  static String textoRango(int m) =>
-      m >= 1000 ? '${(m / 1000).toStringAsFixed(m % 1000 == 0 ? 0 : 1)} km' : '$m m';
+  static String textoRango(int m) => m >= 1000
+      ? '${(m / 1000).toStringAsFixed(m % 1000 == 0 ? 0 : 1)} km'
+      : '$m m';
 
   /// Formato para guardar: «exacta», «aproximada:500» o «desactivada».
   String codificar() =>
@@ -147,7 +148,8 @@ Posicion aproximar(Posicion p, int rangoM) {
   final pasoLat = rangoM / metrosPorGrado;
   final lat = ((p.lat / pasoLat).floor() + 0.5) * pasoLat;
   final pasoLon =
-      rangoM / (metrosPorGrado * math.cos(lat * math.pi / 180).abs().clamp(0.01, 1));
+      rangoM /
+      (metrosPorGrado * math.cos(lat * math.pi / 180).abs().clamp(0.01, 1));
   final lon = ((p.lon / pasoLon).floor() + 0.5) * pasoLon;
   return Posicion(
     lat,
@@ -260,23 +262,24 @@ class FuenteGps implements FuenteUbicacion {
         ? math.max(preferencia.rangoM, rangoSistemaAproximadoM)
         : preferencia.rangoM;
     final exacta = preferencia.exacta && !sistemaAproximado;
-    final lecturas = Geolocator.getPositionStream(
-      locationSettings: LocationSettings(
-        // En modo aproximado basta una precisión baja: ahorra batería.
-        accuracy: exacta ? LocationAccuracy.high : LocationAccuracy.low,
-        distanceFilter: exacta ? 5 : math.max(25, rango ~/ 4),
-      ),
-    ).map(
-      (p) => Posicion(
-        p.latitude,
-        p.longitude,
-        rumbo: p.speed >= velocidadMinimaRumboMs && p.heading >= 0
-            ? p.heading % 360
-            : null,
-        velocidadKmh: p.speed >= 0 ? p.speed * 3.6 : null,
-        precisionM: p.accuracy > 0 ? p.accuracy : null,
-      ),
-    );
+    final lecturas =
+        Geolocator.getPositionStream(
+          locationSettings: LocationSettings(
+            // En modo aproximado basta una precisión baja: ahorra batería.
+            accuracy: exacta ? LocationAccuracy.high : LocationAccuracy.low,
+            distanceFilter: exacta ? 5 : math.max(25, rango ~/ 4),
+          ),
+        ).map(
+          (p) => Posicion(
+            p.latitude,
+            p.longitude,
+            rumbo: p.speed >= velocidadMinimaRumboMs && p.heading >= 0
+                ? p.heading % 360
+                : null,
+            velocidadKmh: p.speed >= 0 ? p.speed * 3.6 : null,
+            precisionM: p.accuracy > 0 ? p.accuracy : null,
+          ),
+        );
     if (exacta) return lecturas;
     // Solo se emite cuando cambia la celda: dentro de ella no hay nada nuevo.
     return lecturas

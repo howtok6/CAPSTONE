@@ -69,6 +69,19 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Lee cómo se comparte la ubicación en «Configuración» (ya no va en el
+  /// encabezado) y vuelve a la pantalla principal.
+  Future<String> ubicacionEnConfiguracion(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('settings-button')));
+    await tester.pumpAndSettle();
+    final texto = tester
+        .widget<Text>(find.byKey(const Key('location-settings-value')))
+        .data!;
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    return texto;
+  }
+
   testWidgets(
     'La primera vez pregunta cómo compartir la ubicación y aplica el rango',
     (tester) async {
@@ -86,7 +99,8 @@ void main() {
 
       expect(gps.guardada, const PreferenciaUbicacion.aproximada(1000));
       expect(gps.pedidos, [const PreferenciaUbicacion.aproximada(1000)]);
-      expect(find.text('≈ 1 km'), findsOneWidget);
+      expect(find.text('≈ 1 km'), findsNothing); // ya no va en el encabezado
+      expect(await ubicacionEnConfiguracion(tester), '≈ 1 km');
 
       // El mapa muestra la zona, no la posición real.
       gps.posiciones.add(const Posicion(-33.43781, -70.65042, precisionM: 6));
@@ -96,22 +110,23 @@ void main() {
       expect(marcador.radioM, 1000);
       expect(marcador.punto, isNot(const LatLng(-33.43781, -70.65042)));
 
-      // Tocando el indicador se puede pasar a exacta.
-      await tester.tap(find.byKey(const Key('location-chip')));
+      // En «Configuración» se puede pasar a exacta.
+      await tester.tap(find.byKey(const Key('settings-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('location-settings')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('location-exact')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('location-continue')));
       await tester.pumpAndSettle();
       expect(find.text('Exacta'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       expect(mapa.ultimo!.posicion, isNull); // la zona anterior se descarta
       gps.posiciones.add(const Posicion(-33.43781, -70.65042, precisionM: 6));
       await tester.pump();
       await tester.pump();
-      expect(
-        mapa.ultimo!.posicion!.punto,
-        const LatLng(-33.43781, -70.65042),
-      );
+      expect(mapa.ultimo!.posicion!.punto, const LatLng(-33.43781, -70.65042));
       await tester.pumpWidget(const SizedBox());
     },
   );
@@ -125,7 +140,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(gps.pedidos, isEmpty);
     expect(gps.guardada, const PreferenciaUbicacion.desactivada());
-    expect(find.text('Sin ubicación'), findsOneWidget);
+    expect(await ubicacionEnConfiguracion(tester), 'Sin ubicación');
     await tester.pumpWidget(const SizedBox());
 
     final otra = GpsFalso(guardada: gps.guardada);
@@ -139,7 +154,7 @@ void main() {
   ) async {
     final gps = GpsFalso(resultado: ResultadoPermiso.soloAproximado);
     await abrir(tester, gps, MapaFalso());
-    expect(find.text('≈ 2 km'), findsOneWidget);
+    expect(await ubicacionEnConfiguracion(tester), '≈ 2 km');
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'hora_salida.dart';
-import 'main.dart' show subdued, surface, yellow;
+import 'tema.dart';
 import 'mapa_low_poly.dart';
 import 'rutas_osm.dart';
 
@@ -178,7 +178,7 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Proponer ruta', style: TextStyle(fontSize: 16)),
-      backgroundColor: const Color(0xFF11151D),
+      backgroundColor: fondo,
     ),
     body: Column(
       children: [
@@ -191,7 +191,7 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
               mapaLowPoly(),
               Positioned(top: 8, right: 8, child: selectorPaleta()),
               if (cargando)
-                const LinearProgressIndicator(minHeight: 2, color: yellow),
+                LinearProgressIndicator(minHeight: 2, color: acento),
             ],
           ),
         ),
@@ -207,7 +207,7 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
     decoration: BoxDecoration(
       color: surface,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFF454A53)),
+      border: Border.all(color: borde),
     ),
     child: Column(
       children: [
@@ -228,7 +228,7 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
-                        color: paradas[i] == null ? subdued : Colors.white,
+                        color: paradas[i] == null ? subdued : textoPrincipal,
                         fontWeight: editando == i ? FontWeight.w700 : null,
                       ),
                     ),
@@ -250,15 +250,15 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: activo ? yellow : const Color(0xFF2B3039),
-        border: Border.all(color: extremo ? yellow : subdued, width: 1.5),
+        color: activo ? acento : elevada,
+        border: Border.all(color: extremo ? acento : subdued, width: 1.5),
       ),
       child: Text(
         i == 0 ? 'A' : (i == paradas.length - 1 ? 'B' : '$i'),
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w700,
-          color: activo ? const Color(0xFF161A21) : Colors.white,
+          color: activo ? sobreAcento : textoPrincipal,
         ),
       ),
     );
@@ -277,18 +277,18 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
       decoration: InputDecoration(
         isDense: true,
         hintText: 'Buscar ${etiqueta(editando)} en Santiago',
-        hintStyle: const TextStyle(fontSize: 12, color: subdued),
+        hintStyle: TextStyle(fontSize: 12, color: subdued),
         filled: true,
         fillColor: surface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF454A53)),
+          borderSide: BorderSide(color: borde),
         ),
         suffixIcon: IconButton(
           key: const Key('place-search-button'),
           tooltip: 'Buscar',
           onPressed: buscar,
-          icon: const Icon(Icons.search, size: 18, color: yellow),
+          icon: Icon(Icons.search, size: 18, color: acento),
         ),
       ),
     ),
@@ -304,13 +304,13 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
         for (final lugar in resultados)
           ListTile(
             dense: true,
-            leading: const Icon(Icons.place_outlined, color: yellow, size: 18),
+            leading: Icon(Icons.place_outlined, color: acento, size: 18),
             title: Text(lugar.nombre, style: const TextStyle(fontSize: 12)),
             subtitle: Text(
               lugar.detalle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10, color: subdued),
+              style: TextStyle(fontSize: 10, color: subdued),
             ),
             onTap: () => fijar(lugar),
           ),
@@ -348,7 +348,7 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
     decoration: BoxDecoration(
       color: surface,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: const Color(0xFF454A53)),
+      border: Border.all(color: borde),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -360,9 +360,9 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
               key: Key('palette-${p.id}'),
               label: Text(p.nombre, style: const TextStyle(fontSize: 10)),
               selected: paleta.id == p.id,
-              selectedColor: yellow,
+              selectedColor: acento,
               labelStyle: TextStyle(
-                color: paleta.id == p.id ? const Color(0xFF161A21) : null,
+                color: paleta.id == p.id ? sobreAcento : null,
               ),
               visualDensity: VisualDensity.compact,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -379,7 +379,7 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
   /// «Proponer ruta».
   Widget panelInferior() => Container(
     padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-    color: const Color(0xFF11151D),
+    color: fondo,
     child: SafeArea(
       top: false,
       child: Column(
@@ -399,7 +399,7 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
                 key: const Key('route-hint'),
                 style: TextStyle(
                   fontSize: 11,
-                  color: aviso != null ? const Color(0xFFFF7773) : subdued,
+                  color: aviso != null ? colorError : subdued,
                 ),
               ),
             ),
@@ -415,10 +415,10 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
                       key: Key('alternative-$i'),
                       selected: elegida == i,
                       onSelected: (_) => setState(() => elegida = i),
-                      selectedColor: yellow,
+                      selectedColor: acento,
                       labelStyle: TextStyle(
                         fontSize: 11,
-                        color: elegida == i ? const Color(0xFF161A21) : null,
+                        color: elegida == i ? sobreAcento : null,
                       ),
                       label: Text(
                         '${alternativas[i].recomendada
@@ -460,8 +460,8 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
                 ? null
                 : () => Navigator.pop(context, alternativas[elegida]),
             style: FilledButton.styleFrom(
-              backgroundColor: yellow,
-              foregroundColor: const Color(0xFF161A21),
+              backgroundColor: acento,
+              foregroundColor: sobreAcento,
             ),
             icon: const Icon(Icons.check, size: 17),
             label: const Text(

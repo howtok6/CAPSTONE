@@ -8,7 +8,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mockup/main.dart';
+import 'package:mockup/proponer_ruta.dart';
 import 'package:mockup/rutas_osm.dart';
+import 'package:mockup/tema.dart';
 import 'package:mockup/via_api.dart';
 
 import 'apoyo.dart';
@@ -93,6 +95,11 @@ void main() {
     }
     expect(find.text('Iniciar recorrido'), findsNothing);
     expect(find.text('↑  Continúa por Av. Alameda'), findsNothing);
+    // El encabezado lleva solo la lupa y el engranaje: sin la marca «vía»,
+    // sin la etiqueta DEMO / EN VIVO y sin el estado de la ubicación.
+    for (final t in ['vía', 'DEMO', 'EN VIVO', 'Sin ubicación', 'Exacta']) {
+      expect(find.text(t), findsNothing, reason: t);
+    }
     for (final k in [
       'search-button',
       'layers-button',
@@ -104,6 +111,75 @@ void main() {
     // Ni ruta ni semáforos dibujados en el mapa.
     expect(mapa.ultimo!.trazados.every((t) => t.isEmpty), isTrue);
     expect(mapa.ultimo!.semaforos, isEmpty);
+  });
+
+  testWidgets('El tema oscuro o claro se elige en «Configuración»', (
+    tester,
+  ) async {
+    addTearDown(() {
+      aplicarTema(ModoTema.oscuro, guardar: false);
+      ProponerRutaPageEstado.reiniciarPaleta();
+    });
+    final mapa = await _abrir(tester);
+    Color colorLupa() => tester
+        .widget<Icon>(
+          find.descendant(
+            of: find.byKey(const Key('search-button')),
+            matching: find.byType(Icon),
+          ),
+        )
+        .color!;
+
+    // Parte en oscuro, con el mapa «Noche» y la lupa en el celeste del acento.
+    expect(paleta.modo, ModoTema.oscuro);
+    expect(colorLupa(), PaletaVia.oscuro.acento);
+    expect(mapa.ultimo!.paleta.id, 'noche');
+
+    await tester.tap(find.byKey(const Key('settings-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('APARIENCIA'), findsOneWidget);
+    expect(find.text('Oscuro, para conducir'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('theme-light')));
+    await tester.pumpAndSettle();
+    expect(paleta.modo, ModoTema.claro);
+    expect(find.text('Claro, para el día'), findsOneWidget);
+
+    // De vuelta en el mapa: todo con la paleta clara y el mapa «Maqueta».
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(colorLupa(), PaletaVia.claro.acento);
+    expect(mapa.ultimo!.paleta.id, 'maqueta');
+
+    // Y se puede volver a oscuro.
+    await tester.tap(find.byKey(const Key('settings-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('theme-dark')));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(colorLupa(), PaletaVia.oscuro.acento);
+    expect(mapa.ultimo!.paleta.id, 'noche');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('La ubicación se configura en «Configuración»', (tester) async {
+    await _abrir(tester);
+    await tester.tap(find.byKey(const Key('settings-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('UBICACIÓN'), findsOneWidget);
+    expect(find.text('Compartir ubicación'), findsOneWidget);
+    expect(find.text('Sin ubicación'), findsOneWidget);
+
+    // Tocarla abre la hoja de ubicación; al elegir exacta se actualiza.
+    await tester.tap(find.byKey(const Key('location-settings')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('location-sheet')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('location-exact')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('location-continue')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('settings-page')), findsOneWidget);
+    expect(find.text('Exacta'), findsOneWidget);
   });
 
   testWidgets('«Configuración» activa y apaga los recorridos de demostración', (

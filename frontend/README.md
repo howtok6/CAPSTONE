@@ -23,8 +23,8 @@ mapa la encuadra completa.
 Al abrir, la vista está **limpia**: solo el mapa, el encabezado y dos botones redondos. Lo demás aparece cuando
 hace falta.
 
-- **Encabezado** (arriba): la **lupa** para buscar el destino, el indicador de **ubicación** («Exacta», «≈ 500 m» o
-  «Sin ubicación»; tocarlo permite cambiarla), la etiqueta DEMO / EN VIVO y el **engranaje** de «Configuración».
+- **Encabezado** (arriba): solo dos botones redondos, la **lupa** para buscar el destino (izquierda) y el
+  **engranaje** de «Configuración» (derecha), donde están la ubicación y los recorridos de demostración.
 - **Botones sobre el mapa** (abajo): **capas** a la izquierda, con cuántas están encendidas, y **recentrar** a la
   derecha.
 - **Recorrido** (abajo): selector de destino, botón para proponer una ruta, tiempo estimado e
@@ -36,6 +36,22 @@ hace falta.
 - **Cámara**: vista de conducción (cerca, inclinada y mirando hacia donde avanza el usuario).
 
 El teclado (por ejemplo al buscar con la lupa) se abre **encima** de la app: la vista no se achica ni se mueve.
+
+### Colores
+
+Hay dos paletas, una por tema, definidas en `lib/tema.dart`:
+
+| Color | Oscuro | Claro | Uso |
+|---|---|---|---|
+| Fondo | `#0B1220` | `#F4F6F9` | Pantalla y hojas |
+| Superficie | `#131C2E` | `#FFFFFF` | Tarjetas y paneles |
+| Borde | `#2A3854` | `#D5DCE6` | Contornos |
+| Texto / secundario | `#E6EBF3` / `#9BA7BC` | `#0E1726` / `#516076` | Títulos / etiquetas |
+| Acento | `#38B2EC` | `#0B72B9` | Botones, íconos activos y ruta elegida |
+| Verde · ámbar · rojo | `#34C77B` · `#F5B83D` · `#F0626A` | `#17844B` · `#9A6500` · `#C93C44` | Solo tráfico y semáforo |
+
+El acento celeste viene del ícono y ya no se confunde con el ámbar del semáforo ni con el tráfico «moderado» (antes
+eran el mismo amarillo). Todo el texto tiene contraste de al menos 4,5:1 sobre la superficie.
 
 ### Buscar el destino con la lupa
 
@@ -57,9 +73,16 @@ encendidos al abrir la app:
 
 «Listo» o la flecha cierran el panel. Las capas no se guardan al cerrar la app.
 
-### Configuración: recorridos de demostración
+### Configuración: ubicación, tema y recorridos de demostración
 
-El engranaje abre **«Configuración»**. Ahí el interruptor **«Recorridos de demostración»** activa los destinos de la
+El engranaje abre **«Configuración»**, con tres secciones:
+
+- **Ubicación:** «Compartir ubicación» muestra cómo se comparte («Exacta», «≈ 500 m», «Sin ubicación» o «Sin
+  permiso»). Tocarla abre la hoja para cambiarla (ver «Ubicación: exacta o por rango»).
+- **Apariencia:** «Tema» elige **Oscuro** (por defecto, para conducir) o **Claro** (de día). Cada uno tiene su
+  paleta (`lib/tema.dart`) y su mapa: el oscuro usa «Noche» (azul noche) y el claro «Maqueta» (gris frío). El
+  cambio se ve al instante y se guarda en el teléfono.
+- **Recorridos:** el interruptor **«Recorridos de demostración»** activa los destinos de la
 simulación de Las Condes y Providencia (o, sin backend, los dos recorridos fijos Bustamante y Forestal) para probar
 la app sin moverse. Con ellos vuelven el selector de destinos, el semáforo y la indicación de la ruta.
 
@@ -105,17 +128,19 @@ La primera vez que se abre la app pregunta cómo compartir la ubicación:
 La posición real nunca sale del celular en modo aproximado: la app la ajusta antes de mostrarla y antes de enviarla
 al backend (con `precision_m` igual al rango). Después la app pide el permiso al sistema. En Android 12 o más el
 diálogo del sistema también ofrece «Precisa» o «Aproximada»; si el sistema solo concede la aproximada, la app la
-trata como un rango de 2 km y lo indica en el encabezado. La elección se guarda (`shared_preferences`) y se cambia
-tocando el indicador de ubicación. Si el permiso quedó negado de forma permanente, el aviso ofrece ir a los ajustes.
+trata como un rango de 2 km y lo indica en «Configuración». La elección se guarda (`shared_preferences`) y se cambia
+en Configuración → «Compartir ubicación». Si el permiso quedó negado de forma permanente, el aviso ofrece ir a los ajustes.
 
 ### Tres modos según de dónde salen los datos
 
-| Modo | Cuándo se usa | Semáforo y destinos | Etiqueta |
+| Modo | Cuándo se usa | Semáforo y destinos | Estado del recorrido (panel de abajo) |
 |---|---|---|---|
-| **Demo** | El backend no responde | Simulados en la app: ciclo verde 30 s, amarillo 5 s y rojo 25 s; destinos fijos (Bustamante y Forestal) | DEMO |
-| **Viaje simulado** | Se inicia un recorrido hacia un destino de la simulación | Un vehículo de la simulación recorre el destino; la app consulta cada segundo su próximo semáforo | EN VIVO |
-| **Viaje simulado libre** | Se inicia una ruta propuesta (★) con «Simular recorrido» activado | Un vehículo de la simulación recorre la ruta más rápida de A a B dentro de Las Condes y Providencia; el mapa dibuja ese camino | EN VIVO |
-| **Viaje GPS** | Se inicia una ruta propuesta (★) con permiso de ubicación | La app envía la ubicación del celular al backend, que responde el próximo semáforo de la ruta y su acceso | EN VIVO |
+| **Demo** | El backend no responde | Simulados en la app: ciclo verde 30 s, amarillo 5 s y rojo 25 s; destinos fijos (Bustamante y Forestal) | «Recorrido en curso · Demo» |
+| **Viaje simulado** | Se inicia un recorrido hacia un destino de la simulación | Un vehículo de la simulación recorre el destino; la app consulta cada segundo su próximo semáforo | «Recorrido en curso · Simulación en vivo» |
+| **Viaje simulado libre** | Se inicia una ruta propuesta (★) con «Simular recorrido» activado | Un vehículo de la simulación recorre la ruta más rápida de A a B dentro de Las Condes y Providencia; el mapa dibuja ese camino | «Recorrido en curso · Simulación en vivo» |
+| **Viaje GPS** | Se inicia una ruta propuesta (★) con permiso de ubicación | La app envía la ubicación del celular al backend, que responde el próximo semáforo de la ruta y su acceso | «Recorrido en curso · GPS en vivo» |
+
+El encabezado ya no muestra una etiqueta DEMO / EN VIVO: el modo se ve en esa línea durante el recorrido.
 
 La app nunca se bloquea por falta de conexión: si el backend no está, o no hay permiso de ubicación, todo sigue en
 modo demo.
@@ -175,6 +200,25 @@ el botón ▶ y F5 funcionen sin el `cd`.
 
 Mientras corre: `r` recarga los cambios, `R` reinicia la app y `q` sale.
 
+### Vista web (navegador de escritorio)
+
+Desde 900 px de ancho la app usa la **vista web**: el mapa ocupa toda la ventana, la búsqueda y el panel que en
+el celular va abajo (alternativas, recorrido o capas) quedan en una columna a la izquierda, el semáforo y la
+indicación arriba al centro, y los botones de capas y recentrar abajo a la derecha. «Configuración» y «Proponer
+ruta» se abren como ventanas del tamaño de un teléfono. Entre 500 y 900 px se mantiene el marco de teléfono.
+
+En la web el mapa es un elemento HTML que recibe los clics aunque haya widgets encima; por eso los paneles van
+envueltos en `PointerInterceptor` y, mientras hay una ventana u hoja abierta, el mapa no recibe clics.
+
+Compilada para servirla sin `flutter run` (desde la carpeta `TESIS`, con el backend ya levantado):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\demo-web.ps1   # compila y abre http://localhost:8090
+```
+
+`demo-web.ps1` está en la rama `escenario-las-condes-providencia` (raíz de `TESIS`). Para dejar todo funcionando
+en otro PC (clonar ambas ramas, Docker y la app web), ver `docs/integracion-app/levantar-en-otro-pc.md` en esa rama.
+
 En Windows, compilar para Android puede pedir activar el **Modo de desarrollador** (Configuración → Para
 programadores), porque la app usa plugins nativos (`maplibre_gl` y `geolocator`).
 
@@ -186,7 +230,7 @@ programadores), porque la app usa plugins nativos (`maplibre_gl` y `geolocator`)
    reconecta el cable.
 3. `flutter run`. La primera vez la app pregunta cómo compartir la ubicación (exacta o por rango). Para usar los
    destinos de la simulación, actívalos en Configuración → «Recorridos de demostración»; con «Iniciar recorrido»
-   la etiqueta pasa a EN VIVO.
+   el panel de abajo dice «Recorrido en curso · Simulación en vivo».
 
 Los endpoints que usa la app, con ejemplos para probarlos y una prueba de humo
 (`backend/pruebas/probar-endpoints.ps1`), están en `docs/integracion-app/endpoints.md` de `master`.
@@ -212,13 +256,15 @@ flutter analyze
 flutter test
 ```
 
-Hay 53 pruebas:
+Hay 55 pruebas:
 
 - **Diseño:** los controles caben en pantallas de 320×568, 360×640, 390×844 y 1440×1000; la lupa, el botón de capas
   y su panel también caben a 320×568 y 390×844.
 - **Vista limpia y Configuración:** al abrir no hay panel de recorrido ni semáforo; los recorridos de demostración
   se activan y apagan en «Configuración» (bloqueado durante un recorrido); una ruta del usuario muestra su panel sin
-  los demos; un teclado de 336 px no cambia el tamaño de la vista.
+  los demos; un teclado de 336 px no cambia el tamaño de la vista; el encabezado no lleva la marca «vía», la etiqueta
+  DEMO / EN VIVO ni el estado de la ubicación, que se ve y se cambia en «Configuración»; el tema oscuro o claro se
+  elige ahí y cambia los colores de la pantalla y el mapa.
 - **Lupa y capas:** buscar y elegir un destino, cerrar la búsqueda sin buscar, «Proponer ruta con paradas», cada
   capa apagada y encendida, y un recorrido con capas apagadas.
 - **Rutas alternativas y hora de salida:** alternativas con su tráfico al tocar el mapa, «Salir a las» y «Llegar a
@@ -237,7 +283,7 @@ Hay 53 pruebas:
     el vehículo y el próximo semáforo con su color.
 - **Ubicación:** la primera apertura pregunta y guarda la elección; el modo aproximado ajusta la posición a la
   cuadrícula del rango (y no cambia dentro de una celda); «Ahora no» no pide permiso ni vuelve a preguntar; si el
-  sistema solo da ubicación aproximada, el encabezado lo indica.
+  sistema solo da ubicación aproximada, «Configuración» lo indica.
 - **Mapa low poly:** el estilo usa OpenFreeMap y levanta los edificios en colores planos sin íconos; el mapa solo
   se redibuja cuando cambian las rutas o las paradas; elegir paleta y tocar el mapa fija una parada. MapLibre es
   una vista nativa, así que las pruebas usan un mapa falso en su lugar.
@@ -256,6 +302,7 @@ Las pruebas no usan internet: las respuestas de los servicios son simuladas.
 | `lib/proponer_ruta.dart` | Pantalla «Proponer ruta»: origen y destino, búsqueda, alternativas y selector de paleta |
 | `lib/mapa_low_poly.dart` | Mapa 3D low poly (MapLibre + OpenFreeMap): estilo, tres paletas, rutas, paradas, semáforos, marcador de posición con su zona y cámara que sigue |
 | `lib/hora_salida.dart` | Botón y hoja «Salir ahora ▾»: salir o llegar a una hora |
+| `lib/tema.dart` | Temas oscuro y claro: paletas, tema de Material, tema guardado en el teléfono |
 | `tool/icono/` | Ícono de la app: `svg_icono.py` lo dibuja y `exportar_icono.py` genera todos los tamaños (Android clásico y adaptativo, web, iOS, macOS y Windows) con Chrome o Edge y Pillow. `icono-via-1024.png` es el maestro |
 | `test/widget_test.dart` | Pruebas de diseño, paneles y modo en vivo |
 | `test/capas_busqueda_test.dart` | Pruebas de la lupa y de «Capas del mapa» |
@@ -292,6 +339,8 @@ Cada clase y función tiene un comentario que explica qué hace y por qué.
 | 1-dic-2026 | Gabriel Cárdenas (con Claude) | Lupa que se expande en la barra «¿A dónde vas?» y botón de capas con el panel «Capas del mapa» (recorridos alternativos, congestión de tráfico y tiempos de semáforo). 7 pruebas nuevas |
 | 1-dic-2026 | Gabriel Cárdenas (con Claude) | Ícono nuevo (V blanca con contorno celeste sobre una ciudad pastel con una ruta celeste), adaptativo en Android, y nombre visible «Vía» en lugar de «mockup». Generador en `tool/icono/` |
 | 1-dic-2026 | Gabriel Cárdenas (con Claude) | Vista limpia al abrir; los recorridos de demostración pasan a «Configuración» (engranaje). El teclado se abre encima de la app sin achicarla. «Proponer ruta con paradas» desde la lupa. 5 pruebas nuevas |
+| 1-dic-2026 | Gabriel Cárdenas (con Claude) | Encabezado solo con la lupa y el engranaje: se quitan la marca «vía», la etiqueta DEMO / EN VIVO y el indicador de ubicación. La ubicación se ve y se cambia en «Configuración» (sección «Ubicación»). 1 prueba nueva |
+| 1-dic-2026 | Gabriel Cárdenas (con Claude) | Paleta nueva con tema oscuro (azul noche, acento celeste del ícono) y claro (gris frío, acento azul), elegible en Configuración → «Tema» y guardado en el teléfono (`lib/tema.dart`). Los mapas «Noche» y «Maqueta» acompañan a cada tema y la ruta elegida usa el acento. Verde, ámbar y rojo quedan solo para tráfico y semáforo. 1 prueba nueva |
 
 ## Limitaciones conocidas y pendientes
 

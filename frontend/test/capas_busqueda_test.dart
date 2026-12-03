@@ -170,7 +170,7 @@ void main() {
   ) async {
     final (mapa, busquedas, pedidos) = await _abrir(tester);
     expect(find.byKey(const Key('search-bar')), findsNothing);
-    expect(find.text('DEMO'), findsOneWidget);
+    expect(find.byKey(const Key('settings-button')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('search-button')));
     await tester.pumpAndSettle();
@@ -215,7 +215,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byKey(const Key('search-bar')), findsNothing);
-    expect(find.text('DEMO'), findsOneWidget);
+    expect(find.byKey(const Key('settings-button')), findsOneWidget);
     expect(busquedas, isEmpty);
     expect(pedidos, isEmpty);
   });

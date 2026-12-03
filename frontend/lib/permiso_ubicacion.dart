@@ -6,7 +6,7 @@
 // permiso al sistema lo hace la pantalla con [FuenteUbicacion.permitir].
 import 'package:flutter/material.dart';
 
-import 'main.dart' show subdued, yellow;
+import 'tema.dart';
 import 'ubicacion.dart';
 
 /// Muestra la hoja y devuelve lo que eligió el usuario, o null si la cerró sin
@@ -17,7 +17,7 @@ Future<PreferenciaUbicacion?> elegirUbicacion(
 }) => showModalBottomSheet<PreferenciaUbicacion>(
   context: context,
   isScrollControlled: true,
-  backgroundColor: const Color(0xFF20242C),
+  backgroundColor: elevada,
   constraints: const BoxConstraints(maxWidth: 430),
   builder: (_) => HojaUbicacion(actual: actual),
 );
@@ -48,9 +48,9 @@ class _HojaUbicacionState extends State<HojaUbicacion> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.my_location_rounded, color: yellow, size: 22),
+              Icon(Icons.my_location_rounded, color: acento, size: 22),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -61,7 +61,7 @@ class _HojaUbicacionState extends State<HojaUbicacion> {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Vía la usa para mostrarte en el mapa, seguir tu ruta y decirte '
             'cuándo cambia el próximo semáforo. Solo se envía al backend '
             'mientras dura un recorrido.',
@@ -100,13 +100,11 @@ class _HojaUbicacionState extends State<HojaUbicacion> {
                             PreferenciaUbicacion.textoRango(m),
                             style: TextStyle(
                               fontSize: 11,
-                              color: rango == m
-                                  ? const Color(0xFF161A21)
-                                  : null,
+                              color: rango == m ? sobreAcento : null,
                             ),
                           ),
                           selected: rango == m,
-                          selectedColor: yellow,
+                          selectedColor: acento,
                           visualDensity: VisualDensity.compact,
                           onSelected: (_) => setState(() => rango = m),
                         ),
@@ -114,7 +112,7 @@ class _HojaUbicacionState extends State<HojaUbicacion> {
                   ),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Si el sistema te pregunta otra vez, elige la misma opción: la app '
             'usa siempre la más reservada de las dos.',
             style: TextStyle(fontSize: 10, color: subdued, height: 1.4),
@@ -135,8 +133,8 @@ class _HojaUbicacionState extends State<HojaUbicacion> {
                 key: const Key('location-continue'),
                 onPressed: () => Navigator.pop(context, eleccion),
                 style: FilledButton.styleFrom(
-                  backgroundColor: yellow,
-                  foregroundColor: const Color(0xFF161A21),
+                  backgroundColor: acento,
+                  foregroundColor: sobreAcento,
                 ),
                 child: const Text('Continuar'),
               ),
@@ -165,16 +163,14 @@ class _HojaUbicacionState extends State<HojaUbicacion> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: elegida ? yellow.withValues(alpha: .08) : Colors.transparent,
+          color: elegida ? acento.withValues(alpha: .08) : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: elegida ? yellow : const Color(0xFF454A53),
-          ),
+          border: Border.all(color: elegida ? acento : borde),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icono, color: elegida ? yellow : subdued, size: 20),
+            Icon(icono, color: elegida ? acento : subdued, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -190,11 +186,7 @@ class _HojaUbicacionState extends State<HojaUbicacion> {
                   const SizedBox(height: 3),
                   Text(
                     detalle,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: subdued,
-                      height: 1.4,
-                    ),
+                    style: TextStyle(fontSize: 11, color: subdued, height: 1.4),
                   ),
                   if (extra != null) ...[const SizedBox(height: 8), extra],
                 ],
@@ -203,7 +195,7 @@ class _HojaUbicacionState extends State<HojaUbicacion> {
             Icon(
               elegida ? Icons.radio_button_checked : Icons.radio_button_off,
               size: 18,
-              color: elegida ? yellow : subdued,
+              color: elegida ? acento : subdued,
             ),
           ],
         ),

@@ -307,7 +307,7 @@ void main() {
     await tester.tap(find.text('Iniciar recorrido'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('EN VIVO'), findsOneWidget);
+    expect(find.textContaining('en vivo'), findsWidgets);
     expect(find.text('Recorrido en curso · GPS en vivo'), findsOneWidget);
     expect(find.text('Buscando tu ubicación…'), findsOneWidget);
     final pedidoGps = jsonDecode(cuerpos.single) as Map<String, dynamic>;
@@ -345,7 +345,7 @@ void main() {
     await tester.pump();
     expect(llamadas, contains('DELETE /v1/viajes/vg'));
     expect(jsonDecode(cuerpos.last)['modo'], 'simulado');
-    expect(find.text('EN VIVO'), findsOneWidget);
+    expect(find.textContaining('en vivo'), findsWidgets);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -426,7 +426,11 @@ void main() {
         switch (clave) {
           case 'GET /v1/simulacion/destinos':
             return _json([
-              {'ruta': 0, 'nombre': 'Av. General Bustamante', 'distancia_km': 1.7},
+              {
+                'ruta': 0,
+                'nombre': 'Av. General Bustamante',
+                'distancia_km': 1.7,
+              },
             ]);
           case 'GET /v1/lugares':
             return _json([
@@ -550,11 +554,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Iniciar recorrido'), findsOneWidget);
-      expect(find.text('DEMO'), findsOneWidget);
+      expect(find.textContaining('en vivo'), findsNothing);
       // Se cierra el aviso para que no tape los botones de abajo.
-      ScaffoldMessenger.of(
-        tester.element(find.text('Iniciar recorrido')),
-      ).removeCurrentSnackBar();
+      ScaffoldMessenger.of(tester.element(find.text('Iniciar recorrido')))
+          .removeCurrentSnackBar();
       await tester.pump();
 
       // Dentro del área: un vehículo de la simulación va de A a B, sin GPS.
@@ -569,7 +572,7 @@ void main() {
         {'lat': -33.4378, 'lon': -70.6504},
         {'lat': -33.4372, 'lon': -70.6275},
       ]);
-      expect(find.text('EN VIVO'), findsOneWidget);
+      expect(find.textContaining('en vivo'), findsWidgets);
       expect(
         find.text('Recorrido en curso · Simulación en vivo'),
         findsOneWidget,
@@ -581,7 +584,9 @@ void main() {
       expect(mapa.ultimo!.paradas.map((p) => p.etiqueta), ['A', 'B']);
       // Con un recorrido en curso el interruptor no se puede cambiar.
       expect(
-        tester.widget<Switch>(find.byKey(const Key('simulate-route'))).onChanged,
+        tester
+            .widget<Switch>(find.byKey(const Key('simulate-route')))
+            .onChanged,
         isNull,
       );
 
@@ -597,7 +602,7 @@ void main() {
       await tester.tap(find.text('Finalizar recorrido'));
       await tester.pump();
       expect(llamadas, contains('DELETE /v1/viajes/vs'));
-      expect(find.text('DEMO'), findsOneWidget);
+      expect(find.textContaining('en vivo'), findsNothing);
       expect(mapa.ultimo!.trazados.single, hasLength(2)); // vuelve la propuesta
       await tester.pumpWidget(const SizedBox());
     },

@@ -173,10 +173,10 @@ class EstimacionRuta {
 /// simulada respecto de la libre de la calle (fluido ≥ 55 %, moderado 30–55 %,
 /// congestionado < 30 %). `sinDato`: la calle está fuera de la red simulada.
 enum NivelTrafico {
-  fluido('#6BD5A0'),
-  moderado('#F5CB45'),
-  congestionado('#FF7773'),
-  sinDato('#8A909B');
+  fluido('#34C77B'),
+  moderado('#F5B83D'),
+  congestionado('#F0626A'),
+  sinDato('#6C7A93');
 
   const NivelTrafico(this.color);
 
