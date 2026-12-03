@@ -501,6 +501,57 @@ la hora. La demanda de la mañana no es creíble y no se puede validar.
   error va hacia el lado conservador (más demora que la real) en el sentido de salida y al
   revés en el de entrada.
 
+### Captura TomTom de punta mañana (martes 1-dic-2026)
+
+Después de la entrega se capturó igual la mañana, para respaldar la decisión con datos. Cuatro
+capturas con `scripts/tomtom_muestreo.py` sobre los mismos 120 puntos de la tarde y el valle, a
+las 07:10, 07:40, 08:10 y 08:40, lanzadas con `scripts/captura_tomtom_franja.ps1` (capturas a
+horas fijas, mantiene el PC despierto) y resumidas con `scripts/resumen_tomtom_franjas.py`. Todas
+con 120/120 respuestas y confianza de 0,96 a 0,98. Las capturas crudas quedan en
+`data/tomtom/las_condes_providencia/` y no se versionan (condiciones de TomTom).
+
+Índice = velocidad actual / velocidad a flujo libre de TomTom (mediana). Atascado = índice < 0,25.
+
+| Captura | Índice todos | Troncal | Secundaria | Terciaria | v actual (km/h) | Atascados |
+|---|---:|---:|---:|---:|---:|---:|
+| Valle (19-nov 15:04) | 0,85 | 0,77 | 0,85 | 1,00 | 29,5 | 0 % |
+| **Punta tarde (18-nov 18:57)** | **0,73** | 0,63 | 0,73 | 0,83 | 24,5 | 2,5 % |
+| Mañana 07:10 | 1,00 | 1,00 | 1,00 | 1,00 | 32,4 | 0 % |
+| Mañana 07:40 | 0,74 | 0,72 | 0,74 | 0,84 | 27,1 | 0 % |
+| **Mañana 08:10** | **0,70** | 0,67 | 0,71 | 0,77 | 24,8 | 1,7 % |
+| **Mañana 08:40** | **0,72** | 0,63 | 0,73 | 0,80 | 23,9 | 2,5 % |
+
+* **La mañana sube rápido.** A las 07:10 todavía hay flujo libre; desde las 08:00 llega al mismo
+  nivel que la tarde a las 19:00 (índice 0,70–0,72 frente a 0,73). Promediando las cuatro capturas
+  la mañana es más liviana (0,78), como dice el TomTom Traffic Index, pero solo por el inicio de la
+  franja.
+* **Por calle, la mañana se parece a la tarde en velocidad:** TomTom tarde vs mañana 08:10, punto a
+  punto, r 0,82 y 4,3 km/h de diferencia media (08:40: r 0,61, 6,0 km/h). El índice por punto es
+  muy ruidoso (entre 08:10 y 08:40 del mismo día se correlaciona 0,52), así que no hay evidencia de
+  un patrón espacial distinto.
+* Es un solo día por franja (miércoles 18-nov la tarde, martes 1-dic la mañana).
+
+**Simulación vs captura de la mañana** (`scripts/comparar_tomtom.py`, misma configuración que la
+validación de la tarde: red depurada, réplica s00, escala 0,18, speedFactor 0,7, planes fijos,
+medición entre 900 y 3.600 s; la demanda EOD de la mañana tiene 47.971 vehículos frente a 35.218
+de la tarde):
+
+| Comparación | Sesgo (km/h) | MAE | r | Índice sim / TomTom | Atascados sim / TomTom |
+|---|---:|---:|---:|---|---|
+| Sim tarde vs TomTom tarde (referencia) | +0,6 | 8,7 | 0,41 | 0,69 / 0,71 | 11,0 % / 2,5 % |
+| **Sim mañana vs TomTom mañana 08:10** | −2,4 | **10,9** | **0,18** | 0,62 / 0,71 | **16,8 %** / 1,7 % |
+| Sim tarde vs TomTom mañana 08:10 | +0,2 | 9,4 | 0,42 | — | — |
+
+En troncales la simulación de la mañana queda 7,9 km/h por debajo de TomTom (MAE 14,7): se satura
+donde la realidad no.
+
+**La decisión se mantiene, ahora respaldada con datos medidos.** La simulación propia de la mañana
+representa la mañana real peor que la simulación de la tarde (MAE 10,9 vs 9,4; correlación 0,18 vs
+0,42). Entre 08:00 y 09:00 la mañana real tiene el mismo nivel que la tarde, velocidades por calle
+muy parecidas (r 0,82) y la simulación de la tarde la reproduce casi igual que a la tarde. Opción no
+necesaria: calibrar la demanda de la mañana bajando su escala (con ~0,13 queda en un número de
+vehículos similar al de la tarde) y repetir la comparación.
+
 ## 10. Cobertura de Las Condes y Providencia (24-nov)
 
 Chequeo por comuna con `scripts/verificar_cobertura_comunas.py` (→ `results/cobertura_comunas.json`;
