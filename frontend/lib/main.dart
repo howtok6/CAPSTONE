@@ -38,6 +38,7 @@ import 'hora_salida.dart';
 import 'mapa_low_poly.dart';
 import 'permiso_ubicacion.dart';
 import 'proponer_ruta.dart';
+import 'recientes.dart';
 import 'rutas_osm.dart';
 import 'tema.dart';
 import 'ubicacion.dart';
@@ -88,6 +89,7 @@ Future<void> main() async {
   final modo = await cargarTemaGuardado();
   aplicarTema(modo, guardar: false);
   ProponerRutaPageEstado.ultimaPaleta = paletaMapaDelTema(modo);
+  await HistorialDestinos.compartido.cargar();
   runApp(const MyApp());
 }
 
@@ -168,7 +170,12 @@ class MobilityPage extends StatefulWidget {
     this.ubicacion,
     this.constructorMapa,
     this.recorridosDemo = false,
+    this.historial,
   });
+
+  /// Destinos recientes, compartidos con «Proponer ruta»; null usa
+  /// [HistorialDestinos.compartido].
+  final HistorialDestinos? historial;
 
   /// Si los recorridos de demostración parten activados. Por defecto la
   /// pantalla abre limpia y se activan en «Configuración».
@@ -231,6 +238,14 @@ class _MobilityPageState extends State<MobilityPage> {
   // índices de la simulación. Se recorren con el GPS del celular.
   static const primeraPropuesta = 100;
   final propuestas = <RutaPropuesta>[];
+
+  /// Rutas del usuario con las que ya se inició un recorrido. Las demás se
+  /// reemplazan al armar otra: rehacer la ruta no deja la anterior guardada.
+  final _recorridas = Set<RutaPropuesta>.identity();
+
+  /// Destinos recientes de la lupa y de «Proponer ruta» (un solo historial).
+  late final HistorialDestinos historial =
+      widget.historial ?? HistorialDestinos.compartido;
   RutaPropuesta? get propuesta =>
       route >= primeraPropuesta ? propuestas[route - primeraPropuesta] : null;
 
@@ -431,6 +446,7 @@ class _MobilityPageState extends State<MobilityPage> {
   @override
   void initState() {
     super.initState();
+    unawaited(historial.cargar());
     // Un solo reloj de 1 s: en vivo consulta el viaje; en demo avanza el ciclo
     // del semáforo (verde 30 s, amarillo 5 s, rojo 25 s).
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -755,6 +771,7 @@ class _MobilityPageState extends State<MobilityPage> {
     recentrar();
     final ruta = propuesta;
     if (ruta != null) {
+      _recorridas.add(ruta); // ya no se reemplaza al armar otra
       return simularPropuesta
           ? iniciarViajeSimuladoLibre(ruta)
           : iniciarViajeGps(ruta);
@@ -915,14 +932,31 @@ class _MobilityPageState extends State<MobilityPage> {
                     : 'aproximada, ${preferencia?.etiqueta ?? ''}',
               ),
         posicion: marcadorUsuario,
+        historial: historial,
       ),
     );
     if (nueva == null || !mounted) return;
-    setState(() {
-      propuestas.add(nueva);
-      route = primeraPropuesta + propuestas.length - 1;
-    });
+    setState(() => agregarPropuesta(nueva));
     recentrar(); // muestra la ruta nueva completa
+  }
+
+  /// Agrega una ruta del usuario al selector (★) y la deja elegida. Las ★ con
+  /// las que no se inició un recorrido se quitan: armar otra ruta es rehacerla,
+  /// así que solo quedan las recorridas y la última. Una igual a otra ya
+  /// guardada (mismo origen, destino y largo) la reemplaza en vez de repetirse.
+  /// Se llama dentro de setState.
+  void agregarPropuesta(RutaPropuesta nueva) {
+    bool igual(RutaPropuesta r) =>
+        r.nombre == nueva.nombre &&
+        (r.distanciaKm - nueva.distanciaKm).abs() < 0.05;
+    final yaRecorrida = propuestas.any(
+      (r) => igual(r) && _recorridas.contains(r),
+    );
+    propuestas.removeWhere((r) => igual(r) || !_recorridas.contains(r));
+    _recorridas.retainWhere(propuestas.contains);
+    if (yaRecorrida) _recorridas.add(nueva);
+    propuestas.add(nueva);
+    route = primeraPropuesta + propuestas.length - 1;
   }
 
   /// El usuario tocó el mapa: ese punto es el destino. Se calculan las rutas
@@ -949,6 +983,7 @@ class _MobilityPageState extends State<MobilityPage> {
   /// el mapa.
   Future<void> elegirDestino(Lugar lugar) async {
     if (navigating) return;
+    historial.agregar(lugar);
     cerrarBusqueda();
     setState(() {
       capasAbiertas = false;
@@ -991,6 +1026,7 @@ class _MobilityPageState extends State<MobilityPage> {
       });
       return;
     }
+    setState(() {}); // oculta los recientes mientras se espera la búsqueda
     _esperaBusqueda = Timer(
       const Duration(milliseconds: 400),
       () => buscarLugares(consulta),
@@ -1135,9 +1171,9 @@ class _MobilityPageState extends State<MobilityPage> {
   /// para «Iniciar recorrido» o «Simular recorrido».
   void usarAlternativa() {
     final elegida = alternativasVisibles[elegidaVisible];
+    historial.agregar(destinoMapa ?? elegida.paradas.last);
     setState(() {
-      propuestas.add(elegida);
-      route = primeraPropuesta + propuestas.length - 1;
+      agregarPropuesta(elegida);
       _versionAlternativas++;
       horaViaje = const HoraViaje.ahora();
       destinoMapa = null;
@@ -1684,42 +1720,17 @@ class _MobilityPageState extends State<MobilityPage> {
             ),
           ),
         for (var i = 0; i < resultadosBusqueda.length; i++)
-          InkWell(
+          FilaLugar(
             key: Key('search-result-$i'),
-            onTap: () => elegirDestino(resultadosBusqueda[i]),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-              child: Row(
-                children: [
-                  Icon(Icons.place_outlined, color: subdued, size: 18),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          resultadosBusqueda[i].nombre,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (resultadosBusqueda[i].detalle.isNotEmpty)
-                          Text(
-                            resultadosBusqueda[i].detalle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 10, color: subdued),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            lugar: resultadosBusqueda[i],
+            alTocar: () => elegirDestino(resultadosBusqueda[i]),
           ),
+        // Con el campo vacío (o muy corto para buscar), los destinos recientes:
+        // los mismos que muestra «Proponer ruta».
+        if (resultadosBusqueda.isEmpty &&
+            avisoBusqueda == null &&
+            textoBusqueda.text.trim().length < 3)
+          ListaRecientes(historial: historial, alElegir: elegirDestino),
         if (resultadosBusqueda.isEmpty && avisoBusqueda == null)
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),

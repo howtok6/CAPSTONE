@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'hora_salida.dart';
 import 'tema.dart';
 import 'mapa_low_poly.dart';
+import 'recientes.dart';
 import 'rutas_osm.dart';
 
 /// Estado que se recuerda entre aperturas de la pantalla mientras la app
@@ -28,7 +31,12 @@ class ProponerRutaPage extends StatefulWidget {
     this.constructorMapa,
     this.origen,
     this.posicion,
+    this.historial,
   });
+
+  /// Destinos recientes, los mismos de la lupa de la pantalla principal; null
+  /// usa [HistorialDestinos.compartido].
+  final HistorialDestinos? historial;
 
   /// Origen inicial; null usa Plaza de Armas. La pantalla principal pasa la
   /// ubicación del usuario cuando la conoce.
@@ -52,6 +60,15 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
   // toque en el mapa. alternativas/elegida: rutas de OSRM y la seleccionada.
   late final buscador = widget.buscador ?? BuscadorLugares();
   late final enrutador = widget.enrutador ?? Enrutador();
+  late final historial = widget.historial ?? HistorialDestinos.compartido;
+
+  /// Búsqueda pendiente mientras se escribe (igual que la lupa: 400 ms sin
+  /// escribir y al menos 3 letras).
+  Timer? _espera;
+
+  /// El usuario tocó una parada ya elegida para cambiarla: se muestran los
+  /// recientes aunque la ruta esté calculada.
+  bool cambiandoParada = false;
   final mapa = ControlMapa();
 
   PaletaMapa paleta = ProponerRutaPageEstado.ultimaPaleta;
@@ -83,6 +100,7 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
 
   @override
   void dispose() {
+    _espera?.cancel();
     texto.dispose();
     super.dispose();
   }
@@ -103,6 +121,7 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
     cambiarParadas(() {
       paradas[editando] = lugar;
       texto.clear();
+      cambiandoParada = false;
       final pendiente = paradas.indexOf(null);
       if (pendiente >= 0) editando = pendiente;
     });
@@ -110,8 +129,42 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
     if (!paradas.contains(null)) calcular();
   }
 
-  /// Busca el texto del campo en Nominatim y muestra los resultados.
+  /// Busca mientras se escribe, con la misma regla que la lupa de la pantalla
+  /// principal: tras 400 ms sin escribir y con al menos 3 letras. Con menos,
+  /// se vuelven a ver los recientes.
+  void alEscribir(String valor) {
+    _espera?.cancel();
+    if (valor.trim().length < 3) {
+      _version++;
+      setState(() {
+        resultados = const [];
+        aviso = null;
+        cargando = false;
+      });
+      return;
+    }
+    setState(() {});
+    _espera = Timer(const Duration(milliseconds: 400), buscar);
+  }
+
+  /// Lugar elegido de los resultados o de los recientes: entra al historial
+  /// común y se fija en la parada que se edita.
+  void elegirLugar(Lugar lugar) {
+    historial.agregar(lugar);
+    fijar(lugar);
+  }
+
+  /// Los recientes se muestran mientras se elige una parada y el campo está
+  /// vacío (o tiene muy pocas letras para buscar).
+  bool get muestraRecientes =>
+      resultados.isEmpty &&
+      aviso == null &&
+      texto.text.trim().length < 3 &&
+      (paradas.contains(null) || cambiandoParada);
+
+  /// Busca el texto del campo y muestra los resultados.
   Future<void> buscar() async {
+    _espera?.cancel();
     final consulta = texto.text.trim();
     if (consulta.isEmpty) return;
     final version = ++_version;
@@ -185,6 +238,16 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
         listaParadas(),
         campoBusqueda(),
         if (resultados.isNotEmpty) listaResultados(),
+        if (muestraRecientes)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 220),
+            child: SingleChildScrollView(
+              child: ListaRecientes(
+                historial: historial,
+                alElegir: elegirLugar,
+              ),
+            ),
+          ),
         Expanded(
           child: Stack(
             children: [
@@ -214,7 +277,10 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
         for (var i = 0; i < paradas.length; i++)
           InkWell(
             key: Key('stop-$i'),
-            onTap: () => setState(() => editando = i),
+            onTap: () => setState(() {
+              editando = i;
+              cambiandoParada = true;
+            }),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               child: Row(
@@ -264,14 +330,15 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
     );
   }
 
-  /// Campo de búsqueda. Busca solo al confirmar (Enter o lupa), nunca mientras
-  /// se escribe, para respetar los límites de Nominatim.
+  /// Campo de búsqueda. Busca al confirmar (Enter o lupa) y mientras se
+  /// escribe, igual que la lupa de la pantalla principal.
   Widget campoBusqueda() => Padding(
     padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
     child: TextField(
       key: const Key('place-search'),
       controller: texto,
       textInputAction: TextInputAction.search,
+      onChanged: alEscribir,
       onSubmitted: (_) => buscar(),
       style: const TextStyle(fontSize: 13),
       decoration: InputDecoration(
@@ -299,21 +366,10 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
     constraints: const BoxConstraints(maxHeight: 180),
     child: ListView(
       shrinkWrap: true,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: EdgeInsets.zero,
       children: [
         for (final lugar in resultados)
-          ListTile(
-            dense: true,
-            leading: Icon(Icons.place_outlined, color: acento, size: 18),
-            title: Text(lugar.nombre, style: const TextStyle(fontSize: 12)),
-            subtitle: Text(
-              lugar.detalle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 10, color: subdued),
-            ),
-            onTap: () => fijar(lugar),
-          ),
+          FilaLugar(lugar: lugar, alTocar: () => elegirLugar(lugar)),
       ],
     ),
   );
@@ -458,7 +514,12 @@ class _ProponerRutaPageState extends State<ProponerRutaPage> {
             key: const Key('confirm-route'),
             onPressed: alternativas.isEmpty
                 ? null
-                : () => Navigator.pop(context, alternativas[elegida]),
+                : () {
+                    // El destino confirmado entra a los recientes, como al
+                    // usar una ruta desde la lupa.
+                    historial.agregar(paradas.last!);
+                    Navigator.pop(context, alternativas[elegida]);
+                  },
             style: FilledButton.styleFrom(
               backgroundColor: acento,
               foregroundColor: sobreAcento,

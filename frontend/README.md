@@ -60,6 +60,21 @@ presionar buscar) aparecen hasta 5 lugares del Gran Santiago. Tocar uno lo deja 
 alternativas, igual que tocar el mapa. Bajo los resultados está **«Proponer ruta con paradas»**, que abre «Proponer
 ruta». La flecha cierra la búsqueda. Durante un recorrido la lupa queda desactivada.
 
+### Destinos recientes (un solo historial)
+
+La lupa y «Proponer ruta» comparten el mismo historial (`lib/recientes.dart`). Con el campo vacío, las dos muestran
+**«Recientes»**: hasta 6 lugares, el más nuevo primero y sin repetidos (mismo nombre a menos de 100 m). Un lugar
+entra cuando se elige de los resultados de una búsqueda, en cualquiera de las dos pantallas, y cuando se confirma una
+ruta hacia él («Usar esta ruta» o «Proponer ruta»); «Mi ubicación» no se guarda. Se guarda en el teléfono (o en el
+navegador) y «Borrar» lo vacía para las dos. Las dos pantallas buscan igual: mientras se escribe, desde 3 letras y
+tras 400 ms, o al presionar buscar, y muestran los lugares con el mismo formato.
+
+### Rutas ★ del selector: rehacer no acumula
+
+Armar otra ruta (con la lupa, tocando el mapa o con «Proponer ruta») **reemplaza la ★ con la que no se inició un
+recorrido**: rehacer la ruta no deja la anterior guardada. Quedan las ★ que ya se recorrieron y la última. Una ruta
+igual a una ★ ya guardada (mismo origen, destino y largo) la reemplaza en vez de repetirse.
+
 ### Capas del mapa
 
 El botón de capas despliega el panel **«Capas del mapa»** en lugar del panel de abajo. Tiene tres interruptores, todos
@@ -152,10 +167,11 @@ Providencia → Apoquindo); en calles fuera de ella el panel muestra «Sin semá
 
 1. Toca la lupa y luego «Proponer ruta con paradas» (o el ícono de camino junto al selector de recorrido).
 2. El origen viene puesto en tu ubicación (o en Plaza de Armas si no se conoce). Fija el destino (la ruta va directo de A a B, sin paradas intermedias):
-   - buscando por nombre (Enter o la lupa), con resultados limitados al Gran Santiago;
+   - buscando por nombre (mientras se escribe, con Enter o la lupa), con resultados limitados al Gran Santiago, o
+     eligiendo uno de los **recientes** (los mismos de la lupa);
    - o tocando el mapa, y la app le pone nombre al punto.
 3. Con origen y destino listos, la ruta se calcula sola. Elige entre la más rápida y sus alternativas.
-4. «Proponer ruta» la agrega al selector con ★.
+4. «Proponer ruta» la agrega al selector con ★ (si la ★ anterior no se recorrió, la reemplaza).
 
 Desde ahí, la ruta se dibuja en el mapa principal, su duración se usa en el tiempo estimado y su primera maniobra
 en la indicación de la ruta.
@@ -303,6 +319,7 @@ Las pruebas no usan internet: las respuestas de los servicios son simuladas.
 | `lib/mapa_low_poly.dart` | Mapa 3D low poly (MapLibre + OpenFreeMap): estilo, tres paletas, rutas, paradas, semáforos, marcador de posición con su zona y cámara que sigue |
 | `lib/hora_salida.dart` | Botón y hoja «Salir ahora ▾»: salir o llegar a una hora |
 | `lib/tema.dart` | Temas oscuro y claro: paletas, tema de Material, tema guardado en el teléfono |
+| `lib/recientes.dart` | Historial común de destinos recientes (lupa y «Proponer ruta») y las filas de lugar que usan las dos |
 | `tool/icono/` | Ícono de la app: `svg_icono.py` lo dibuja y `exportar_icono.py` genera todos los tamaños (Android clásico y adaptativo, web, iOS, macOS y Windows) con Chrome o Edge y Pillow. `icono-via-1024.png` es el maestro |
 | `test/widget_test.dart` | Pruebas de diseño, paneles y modo en vivo |
 | `test/capas_busqueda_test.dart` | Pruebas de la lupa y de «Capas del mapa» |
@@ -312,7 +329,10 @@ Las pruebas no usan internet: las respuestas de los servicios son simuladas.
 | `test/rutas_test.dart` | Pruebas de proponer rutas |
 | `test/mapa_test.dart` | Pruebas del estilo low poly, las paletas y la conexión con el mapa |
 | `test/ubicacion_test.dart` | Pruebas de la elección de ubicación, el modo aproximado y el marcador en el mapa |
+| `test/recientes_test.dart` | Pruebas del historial común y del reemplazo de las ★ no recorridas |
+| `test/vista_web_test.dart` | Pruebas de la vista web (ventanas de 900 px o más) |
 | `test/apoyo.dart` | GPS y mapa falsos que comparten las pruebas |
+| `test/flutter_test_config.dart` | Cada prueba parte con el historial de recientes vacío |
 
 Cada clase y función tiene un comentario que explica qué hace y por qué.
 
@@ -341,6 +361,8 @@ Cada clase y función tiene un comentario que explica qué hace y por qué.
 | 1-dic-2026 | Gabriel Cárdenas (con Claude) | Vista limpia al abrir; los recorridos de demostración pasan a «Configuración» (engranaje). El teclado se abre encima de la app sin achicarla. «Proponer ruta con paradas» desde la lupa. 5 pruebas nuevas |
 | 1-dic-2026 | Gabriel Cárdenas (con Claude) | Encabezado solo con la lupa y el engranaje: se quitan la marca «vía», la etiqueta DEMO / EN VIVO y el indicador de ubicación. La ubicación se ve y se cambia en «Configuración» (sección «Ubicación»). 1 prueba nueva |
 | 1-dic-2026 | Gabriel Cárdenas (con Claude) | Paleta nueva con tema oscuro (azul noche, acento celeste del ícono) y claro (gris frío, acento azul), elegible en Configuración → «Tema» y guardado en el teléfono (`lib/tema.dart`). Los mapas «Noche» y «Maqueta» acompañan a cada tema y la ruta elegida usa el acento. Verde, ámbar y rojo quedan solo para tráfico y semáforo. 1 prueba nueva |
+| 2-dic-2026 | Gabriel Cárdenas (con Claude) | Vista web desde 900 px (mapa a pantalla completa y paneles en una columna) y `pointer_interceptor` para que los clics no atraviesen los paneles hasta el mapa. 4 pruebas nuevas |
+| 2-dic-2026 | Gabriel Cárdenas (con Claude) | Historial común de destinos recientes para la lupa y «Proponer ruta» (guardado entre sesiones), misma búsqueda y mismo formato en las dos; rehacer una ruta reemplaza la ★ no recorrida en vez de acumularla. 3 pruebas nuevas |
 
 ## Limitaciones conocidas y pendientes
 
