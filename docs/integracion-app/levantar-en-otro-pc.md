@@ -63,6 +63,29 @@ Listo cuando responde `"estado": "ok"` y `servicios.simulacion.ok = true`, con
 `"escenario": "las_condes_providencia"` y `"controlador": "webster"`. Si el puerto 8080 está ocupado:
 `$env:VIA_PUERTO = "18080"; docker compose up -d` y en el paso 4 usar `-Api http://127.0.0.1:18080`.
 
+### 3b. Alternativa sin Docker: tres terminales
+
+Sirve para desarrollar (recarga en caliente, logs a la vista). Requiere además
+[Go 1.25+](https://go.dev/dl/) y las dependencias de la simulación (Python 3.12 o 3.13; probado con 3.13 y
+SUMO 1.27.1). **No usar a la vez que Docker en el puerto 8080:** antes, `docker compose down`.
+
+```powershell
+# Solo la primera vez, en TESIS:
+pip install -r simulacion\requirements.txt
+```
+
+| Terminal | En | Comando | Queda en |
+|---|---|---|---|
+| 1 · simulación | `TESIS\simulacion` | `python run.py` | `127.0.0.1:8000` (calienta unos segundos) |
+| 2 · backend | `TESIS\backend` | `go run ./cmd/via-backend` | `:8080` |
+| 3 · app | `TESIS` | `powershell -ExecutionPolicy Bypass -File .\demo-web.ps1` | http://localhost:8090 |
+
+En la terminal 3, para desarrollo con recarga en caliente:
+`cd CAPSTONE-dev-benja\frontend; flutter run -d chrome --dart-define=API_URL=http://127.0.0.1:8080`.
+`python run.py --perfil eod_valle --velocidad 3` arranca en otros ajustes (también se cambian desde la app).
+Verificado el 2-dic-2026: `/v1/salud` respondió `ok` con `las_condes_providencia` y Webster, y `POST /v1/rutas`
+devolvió 3 alternativas.
+
 ## 4. App web
 
 En la carpeta `TESIS`:
@@ -130,9 +153,18 @@ flutter build apk --release --dart-define=API_URL=http://192.168.1.50:8080
 adb install -r build\app\outputs\flutter-apk\app-release.apk
 ```
 
-Para usarlo por internet (sin compartir red), exponer el backend con un túnel, p. ej.
-`ngrok http 8080` con una cuenta propia de ngrok, y compilar con `API_URL` igual a la URL `https://…` que
-entrega. El backend no tiene autenticación: apagar el túnel cuando no se use.
+Para usarlo por internet (sin compartir red), exponer el backend con un túnel de ngrok, con una cuenta propia y
+un dominio fijo, y compilar con `API_URL=https://<dominio>`. `demo-remota.ps1` lo hace todo (Docker, espera a la
+simulación, abre ngrok y comprueba desde internet):
+
+```powershell
+Set-Content .ngrok-dominio "midominio.ngrok-free.dev"     # una vez; el archivo no va a git
+powershell -ExecutionPolicy Bypass -File .\demo-remota.ps1           # o -Dominio midominio.ngrok-free.dev
+powershell -ExecutionPolicy Bypass -File .\demo-remota.ps1 -Detener  # apaga túnel y contenedores
+```
+
+El dominio no se guarda en git porque el repositorio es público y el backend no tiene autenticación: apagar el
+túnel cuando no se use.
 
 ## 7. Apagar
 

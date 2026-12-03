@@ -54,3 +54,6 @@ tsc-thesis/scenarios/*/demand/routes_eod_*.rou.xml
 
 # App «Vía» (rama dev-benja) clonada dentro de TESIS para demo-web.ps1: es otro checkout del repo
 CAPSTONE-dev-benja/
+
+# Dominio fijo de ngrok para demo-remota.ps1: local, no se publica (backend sin autenticacion)
+.ngrok-dominio
