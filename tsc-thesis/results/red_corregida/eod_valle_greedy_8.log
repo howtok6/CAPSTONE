@@ -1,0 +1,8 @@
+  Max-Pressure: scenarios/las_condes_providencia\maxpressure_eod_valle.json {'medida': 'vehiculos', 'switch_penalty': 0.0}
+  Webster: scenarios/las_condes_providencia\webster_plan_eod_valle.json
+  Adaptativos: 487 semáforos del eje; el resto sigue su programa
+  greedy       seed= 8  timeLoss=139.32  queue=514.05
+  greedy       seed= 9  timeLoss=135.38  queue=526.79
+
+OK  2 corridas -> C:\Users\Gabriel\Desktop\TESIS\tsc-thesis\results\red_corregida\eod_valle_greedy_8.json
+    Analiza con:  python scripts/compare.py --results C:\Users\Gabriel\Desktop\TESIS\tsc-thesis\results\red_corregida\eod_valle_greedy_8.json

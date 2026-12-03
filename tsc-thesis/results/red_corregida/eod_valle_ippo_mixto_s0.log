@@ -1,0 +1,14 @@
+Using libsumo as traci as requested by environment variable.
+Entorno de evaluación: {'obs_kind': 'fase', 'delta_time': 5, 'min_green': 10, 'max_green': 60}
+  ippo_mixto_s0 seed= 0  delayAll= 266.48  timeLoss=150.07  queue=405.12  fin=14884  cambios=103636
+  ippo_mixto_s0 seed= 1  delayAll= 225.48  timeLoss=148.07  queue=346.92  fin=15410  cambios=104121
+  ippo_mixto_s0 seed= 2  delayAll= 273.22  timeLoss=157.63  queue=467.73  fin=14898  cambios=103585
+  ippo_mixto_s0 seed= 3  delayAll= 226.13  timeLoss=144.21  queue=339.44  fin=15355  cambios=104178
+  ippo_mixto_s0 seed= 4  delayAll= 232.21  timeLoss=145.27  queue=342.86  fin=15391  cambios=104091
+  ippo_mixto_s0 seed= 5  delayAll= 251.36  timeLoss=148.62  queue=401.82  fin=15211  cambios=103828
+  ippo_mixto_s0 seed= 6  delayAll= 252.80  timeLoss=149.80  queue=357.98  fin=15101  cambios=103969
+  ippo_mixto_s0 seed= 7  delayAll= 230.51  timeLoss=150.79  queue=369.28  fin=15121  cambios=103976
+  ippo_mixto_s0 seed= 8  delayAll= 224.97  timeLoss=157.79  queue=351.69  fin=15536  cambios=104161
+  ippo_mixto_s0 seed= 9  delayAll= 230.97  timeLoss=146.91  queue=346.60  fin=15327  cambios=103945
+
+OK  resultados agregados -> C:\Users\Gabriel\Desktop\TESIS\tsc-thesis\results\red_corregida\eod_valle_ippo_mixto_s0.json

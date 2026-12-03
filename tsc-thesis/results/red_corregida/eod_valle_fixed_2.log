@@ -1,0 +1,8 @@
+  Max-Pressure: scenarios/las_condes_providencia\maxpressure_eod_valle.json {'medida': 'vehiculos', 'switch_penalty': 0.0}
+  Webster: scenarios/las_condes_providencia\webster_plan_eod_valle.json
+  Adaptativos: 487 semáforos del eje; el resto sigue su programa
+  fixed        seed= 2  timeLoss=267.04  queue=1091.03
+  fixed        seed= 3  timeLoss=251.58  queue=1009.02
+
+OK  2 corridas -> C:\Users\Gabriel\Desktop\TESIS\tsc-thesis\results\red_corregida\eod_valle_fixed_2.json
+    Analiza con:  python scripts/compare.py --results C:\Users\Gabriel\Desktop\TESIS\tsc-thesis\results\red_corregida\eod_valle_fixed_2.json

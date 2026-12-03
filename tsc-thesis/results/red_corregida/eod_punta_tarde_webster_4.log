@@ -1,0 +1,8 @@
+  Max-Pressure: scenarios/las_condes_providencia\maxpressure_eod_punta_tarde.json {'medida': 'cola', 'switch_penalty': 2.0}
+  Webster: scenarios/las_condes_providencia\webster_plan_eod_punta_tarde.json
+  Adaptativos: 487 semáforos del eje; el resto sigue su programa
+  webster      seed= 4  timeLoss=235.94  queue=2426.31
+  webster      seed= 5  timeLoss=233.75  queue=2456.89
+
+OK  2 corridas -> C:\Users\Gabriel\Desktop\TESIS\tsc-thesis\results\red_corregida\eod_punta_tarde_webster_4.json
+    Analiza con:  python scripts/compare.py --results C:\Users\Gabriel\Desktop\TESIS\tsc-thesis\results\red_corregida\eod_punta_tarde_webster_4.json

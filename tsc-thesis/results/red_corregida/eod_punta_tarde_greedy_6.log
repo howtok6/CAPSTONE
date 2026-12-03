@@ -1,0 +1,8 @@
+  Max-Pressure: scenarios/las_condes_providencia\maxpressure_eod_punta_tarde.json {'medida': 'cola', 'switch_penalty': 2.0}
+  Webster: scenarios/las_condes_providencia\webster_plan_eod_punta_tarde.json
+  Adaptativos: 487 semáforos del eje; el resto sigue su programa
+  greedy       seed= 6  timeLoss=198.55  queue=2434.77
+  greedy       seed= 7  timeLoss=215.38  queue=2546.29
+
+OK  2 corridas -> C:\Users\Gabriel\Desktop\TESIS\tsc-thesis\results\red_corregida\eod_punta_tarde_greedy_6.json
+    Analiza con:  python scripts/compare.py --results C:\Users\Gabriel\Desktop\TESIS\tsc-thesis\results\red_corregida\eod_punta_tarde_greedy_6.json
