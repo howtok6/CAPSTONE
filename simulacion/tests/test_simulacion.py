@@ -264,11 +264,20 @@ def test_ajustes_de_velocidad_y_horario(monkeypatch):
     monkeypatch.setenv("TSC_PERFIL", "")
     from via_sim.main import app
 
+    # En git (y en Docker) vienen valle y punta tarde; si se generó la demanda de
+    # la mañana en el PC, también aparece.
+    import glob
+    perfiles = sorted(
+        os.path.basename(f)[len("routes_"):-len(".rou.xml")]
+        for f in glob.glob(os.path.join(AREA, "demand", "routes_*.rou.xml"))
+    )
+    assert {"eod_punta_tarde", "eod_valle"} <= set(perfiles)
+
     with TestClient(app) as cliente:
         ajustes = cliente.get("/ajustes").json()
         assert ajustes == {
             "velocidad": 5.0, "perfil": "eod_punta_tarde",
-            "perfiles": ["eod_punta_tarde", "eod_valle"], "lista": True,
+            "perfiles": perfiles, "lista": True,
         }
         r = cliente.post("/ajustes", json={"velocidad": 3})
         assert r.status_code == 200 and r.json()["velocidad"] == 3.0
@@ -290,6 +299,6 @@ def test_ajustes_de_velocidad_y_horario(monkeypatch):
         # Tras el reinicio se pueden crear viajes con normalidad.
         assert cliente.post("/viajes", json={"ruta": 0}).status_code == 201
 
-        r = cliente.post("/ajustes", json={"perfil": "eod_punta_manana"})
+        r = cliente.post("/ajustes", json={"perfil": "eod_inexistente"})
         assert r.status_code == 422 and "perfil desconocido" in r.json()["detail"]
         assert cliente.post("/ajustes", json={"velocidad": -1}).status_code == 422
