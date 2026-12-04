@@ -12,8 +12,8 @@ pruebas respondieron lo esperado.
 1. Levantar la simulación y el backend (dos terminales, desde la raíz del repositorio):
 
    ```powershell
-   cd simulacion; python run.py            # :8000, solo la consulta el backend
-   cd backend;    go run ./cmd/via-backend # :8080, el único que habla con la app
+   cd simulacion/servicio; python run.py   # :8000, solo la consulta el backend
+   cd backend/via-api; go run ./cmd/via-backend # :8080, el único que habla con la app
    ```
 
 2. Elegir una forma de probar:

@@ -54,7 +54,7 @@ simulada…») y no inicia el recorrido.
 - Los rechazos de la simulación (punto fuera del área, perfil desconocido) llegan a la app como `400
   solicitud_invalida` con el mensaje original.
 
-### App (`frontend/lib/`, rama `dev-benja`)
+### App (`frontend/lib/`)
 
 - `via_api.dart`: `crearViajeSimuladoLibre`, `ajustes` y `cambiarAjustes`.
 - `main.dart`: interruptor «Simular recorrido», fila y panel «Ajustes de simulación», botón de recentrar anclado al
@@ -94,7 +94,7 @@ Requisitos: Python 3.12, Go 1.25 o superior y Flutter (`brew install python@3.12
 **Terminal 1 — simulación**
 
 ```bash
-cd simulacion
+cd simulacion/servicio
 python3.12 -m venv .venv && source .venv/bin/activate   # solo la primera vez
 pip install -r requirements.txt                          # solo la primera vez
 python run.py
@@ -103,11 +103,11 @@ python run.py
 **Terminal 2 — backend**
 
 ```bash
-cd backend
+cd backend/via-api
 go run ./cmd/via-backend
 ```
 
-**Terminal 3 — app** (rama `dev-benja`)
+**Terminal 3 — app**
 
 ```bash
 cd frontend
@@ -127,9 +127,9 @@ arrancar directamente en otros ajustes; desde la app se cambian después.
 4. Backend: ajustes de velocidad y horario de la simulación
 5. Este documento
 
-Pendiente: Pull Request hacia `escenario-las-condes-providencia` cuando Gabriel lo revise.
+Ya integrada en `escenario-las-condes-providencia`.
 
-**`dev-benja`** (app):
+**`dev-benja`** (app; desde el 3-dic-2026 en `frontend/` de la rama principal):
 
 1. App: «Simular recorrido» para las rutas propuestas
 2. App: panel «Ajustes de simulación» (velocidad y horario)
@@ -141,8 +141,8 @@ Pendiente: Pull Request hacia `escenario-las-condes-providencia` cuando Gabriel 
 
 | Parte | Comando | Resultado |
 |---|---|---|
-| Simulación | `cd simulacion && python -m pytest tests` | 8 pruebas, pasan (incluye viaje libre en el área y ajustes) |
-| Backend | `cd backend && go test ./...` | Pasan (incluye viaje libre y `/v1/simulacion/ajustes`) |
+| Simulación | `cd simulacion/servicio && python -m pytest tests` | 8 pruebas, pasan (incluye viaje libre en el área y ajustes) |
+| Backend | `cd backend/via-api && go test ./...` | Pasan (incluye viaje libre y `/v1/simulacion/ajustes`) |
 | App | `cd frontend && flutter test` | 35 pruebas, pasan (incluye Simular recorrido, Ajustes, botón de recentrar y marco de teléfono) |
 
 Además se probó de punta a punta con la simulación y el backend reales: viaje libre Costanera Center → Escuela

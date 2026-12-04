@@ -46,8 +46,8 @@ simulación solo en la red interna.
 **Sin Docker**, en dos terminales:
 
 ```bash
-cd simulacion && python run.py            # :8000
-cd backend && go run ./cmd/via-backend    # :8080
+cd simulacion/servicio && python run.py          # :8000
+cd backend/via-api && go run ./cmd/via-backend   # :8080
 ```
 
 **Celular por USB:** `adb reverse tcp:8080 tcp:8080`; la app usa `http://127.0.0.1:8080` por defecto.
@@ -60,8 +60,7 @@ cd backend && go run ./cmd/via-backend    # :8080
 
 ## Limitaciones conocidas
 
-- La red simulada cubre solo una franja de 150 m alrededor del eje y no está conectada de punta a punta (ver
-  [`integracion-app/avance-2026-11-03.md`](integracion-app/avance-2026-11-03.md)). Las rutas de OSRM pueden pasar
-  por calles fuera de esa franja; sus semáforos no aparecen.
+- La red simulada cubre las comunas de Las Condes y Providencia. Fuera de ellas no hay semáforos ni tiempos
+  simulados: el backend usa la duración de OSRM corregida por un factor de congestión de la franja.
 - Los servidores públicos de OSRM y Nominatim son para desarrollo; en producción se necesita uno propio.
 - Viajes y ubicaciones viven en memoria: se pierden al reiniciar el backend.

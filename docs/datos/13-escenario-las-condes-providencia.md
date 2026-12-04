@@ -1,7 +1,7 @@
 # 13 · Escenario Las Condes + Providencia (17–18 nov 2026)
 
 Desde el 17-nov el escenario principal de la tesis son las comunas completas de
-Las Condes y Providencia. El eje Alameda–Providencia–Apoquindo (`12-demanda-eod.md`)
+Las Condes y Providencia. El eje Alameda–Providencia–Apoquindo (`../historico/datos/12-demanda-eod.md`)
 queda como estudio piloto ya terminado.
 
 ## 1. Semáforos: inventario UOCT 2023

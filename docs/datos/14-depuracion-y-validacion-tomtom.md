@@ -1,5 +1,10 @@
 # 14 · Depuración de la red y validación con TomTom (Las Condes + Providencia)
 
+> **Nota (3-dic-2026).** Los lanzadores de un solo uso que se citan más abajo (`tanda_v2_*.ps1`,
+> `rehacer_base_red_corregida.py`, `maxpressure_ajustado.ps1`) se retiraron del repositorio al reorganizarlo;
+> siguen en el historial de git (commit `748a93d`). Los scripts vigentes están agrupados en
+> `simulacion/experimentos/scripts/`.
+
 Fecha: 18-nov-2026 · Rama `escenario-las-condes-providencia`
 
 ## 1. Por qué

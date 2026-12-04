@@ -75,8 +75,8 @@ pip install -r simulacion\servicio\requirements.txt
 
 | Terminal | En | Comando | Queda en |
 |---|---|---|---|
-| 1 · simulación | `TESIS\simulacion` | `python run.py` | `127.0.0.1:8000` (calienta unos segundos) |
-| 2 · backend | `TESIS\backend` | `go run ./cmd/via-backend` | `:8080` |
+| 1 · simulación | `TESIS\simulacion\servicio` | `python run.py` | `127.0.0.1:8000` (calienta unos segundos) |
+| 2 · backend | `TESIS\backend\via-api` | `go run ./cmd/via-backend` | `:8080` |
 | 3 · app | `TESIS` | `powershell -ExecutionPolicy Bypass -File .\scripts\demo-web.ps1` | http://localhost:8090 |
 
 En la terminal 3, para desarrollo con recarga en caliente:

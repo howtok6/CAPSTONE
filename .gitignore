@@ -25,7 +25,7 @@ simulacion/experimentos/results/*.json
 simulacion/experimentos/results/tb/
 simulacion/experimentos/models/
 simulacion/experimentos/logs/
-docs/informe/generador/node_modules/
+docs/historico/informes/generador/node_modules/
 # Réplicas de demanda: se regeneran con scripts/demanda/build_demand_profiles.py
 simulacion/experimentos/scenarios/*/demand/train/
 simulacion/experimentos/scenarios/*/demand/eval/
@@ -55,3 +55,6 @@ simulacion/experimentos/scenarios/*/demand/routes_eod_*.rou.xml
 
 # Dominio fijo de ngrok para scripts/demo-remota.ps1: local, no se publica (backend sin autenticacion)
 .ngrok-dominio
+
+# Informe del 3-dic: se guarda en docs/entregables/ pero no se versiona (decisión del 3-dic-2026)
+docs/entregables/Informe Capstone Optimizacion Vial para las comunas de Las condes y Providencia.docx

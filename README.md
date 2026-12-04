@@ -47,7 +47,7 @@ flowchart LR
     end
 
     APP["App «Vía»<br/>Flutter · frontend/"]
-    DOCS["docs/<br/>anteproyecto, informe,<br/>decisiones, UML"]
+    DOCS["docs/<br/>entregables, escenario,<br/>decisiones, integración"]
 
     OSM --> RED
     UOCT --> RED
@@ -73,9 +73,12 @@ TESIS/
 │   ├── servicio/                  Simulación en vivo para el backend (Python, FastAPI, SUMO; Docker, :8000)
 │   └── experimentos/              Plataforma experimental de la tesis: redes, demanda, controladores, IPPO, resultados
 ├── scripts/                       Lanzadores de la demo: demo-web.ps1 y demo-remota.ps1
-├── docs/                          Documentación de la tesis
-├── Presentacion/                  Presentación final e informe
-├── capstone/                      Evidencias del ramo APT122 (fase 1), fuera del alcance técnico
+├── docs/                          Documentación vigente (índice en docs/00-INDICE.md)
+│   ├── entregables/               Presentación final, informe, anteproyecto y evidencias Capstone fase 1
+│   ├── datos/                     Escenario Las Condes + Providencia, validación TomTom y resultados
+│   ├── decisiones/                Decisiones vigentes (Dec-POMDP, entorno)
+│   ├── integracion-app/           Endpoints, demo y cómo levantarlo en otro PC
+│   └── historico/                 Documentos de etapas superadas (eje piloto, WSL2, borradores)
 ├── docker-compose.yml             Levanta backend y simulación juntos
 ├── ESTADO_DEL_PROYECTO.md
 └── README.md
@@ -89,7 +92,7 @@ TESIS/
 | [`simulacion/servicio/`](simulacion/servicio/README.md) | Servicio de simulación (Python, FastAPI, SUMO) | Corre la red en vivo y entrega al backend el color y la cuenta regresiva de cada semáforo y el tráfico por calle. Es el entorno de pruebas; en producción lo reemplazaría una fuente real |
 | [`simulacion/experimentos/`](simulacion/experimentos/README.md) | Plataforma experimental de la tesis (Python, SUMO, Stable-Baselines3) | Construye las redes y la demanda, corre los controladores, entrena y evalúa el agente, y produce las tablas y gráficos comparativos |
 | `scripts/` | Lanzadores de la demo (PowerShell) | `demo-web.ps1`: compila y sirve la app web. `demo-remota.ps1`: Docker + túnel ngrok para el celular |
-| [`docs/`](docs/00-INDICE.md) | Documentación de la tesis | Anteproyecto, informe, decisiones registradas, datos, entorno, arquitectura, integración con la app y modelo UML |
+| [`docs/`](docs/00-INDICE.md) | Documentación de la tesis | Entregables (presentación final, informe, anteproyecto), arquitectura, escenario y resultados, decisiones vigentes, integración con la app y, aparte, el histórico |
 | [`ESTADO_DEL_PROYECTO.md`](ESTADO_DEL_PROYECTO.md) | Informe de estado | Avance por objetivo, resultados y hoja de ruta |
 
 ### `simulacion/experimentos/` en detalle
@@ -122,7 +125,7 @@ TESIS/
 *rerouting* (`scripts/exploratorio/`), `src/tsc/gnn_router.py` y los lanzadores de un solo uso (`tanda_v2_*`,
 `pausar_tanda.ps1`, `calibrar_valle.ps1`, `rehacer_base_red_corregida.py`, `lanzar_entrenamiento.ps1`,
 `maxpressure_ajustado.ps1`). Siguen en el historial de git (commit `748a93d`); los documentos que los citan
-describen cómo se obtuvieron los resultados en su momento.
+describen cómo se obtuvieron los resultados en su momento. La documentación se agrupó en `docs/`: los entregables en `docs/entregables/` y lo que describe etapas superadas en `docs/historico/` (ver su `README.md`).
 
 ### Flujo de un experimento (escenario Las Condes + Providencia)
 

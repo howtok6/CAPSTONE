@@ -38,8 +38,6 @@ binarios (`sumo`, `netconvert`, `netgenerate`, `netedit`) y el código fija
 | `results/` | Salidas JSON de las corridas. |
 | `tests/` | Pruebas automatizadas. |
 
-El modelo de casos de uso está en `../docs/uml/`.
-
 ## Pipeline completo
 
 ```bash

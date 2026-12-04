@@ -13,7 +13,7 @@ App Vía ──/v1──▶ backend ──▶ simulación (semáforos, tráfico,
 ## Ejecutar
 
 ```bash
-cd backend
+cd backend/via-api
 go run ./cmd/via-backend          # escucha en :8080
 go test ./...
 ```
@@ -21,7 +21,7 @@ go test ./...
 Para probar la API completa con el backend y la simulación arriba:
 `powershell -ExecutionPolicy Bypass -File backend\via-api\pruebas\probar-endpoints.ps1` (prueba de humo de todos los
 endpoints) o las peticiones de `pruebas/via.http`. La lista con ejemplos y respuestas esperadas está en
-[`docs/integracion-app/endpoints.md`](../docs/integracion-app/endpoints.md).
+[`docs/integracion-app/endpoints.md`](../../docs/integracion-app/endpoints.md).
 
 Necesita la simulación corriendo (`python simulacion/servicio/run.py`) para semáforos, tráfico y viajes; sin ella, lugares
 y rutas siguen funcionando (las rutas sin semáforos) y `/v1/salud` informa `degradado`.

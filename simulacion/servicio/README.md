@@ -24,7 +24,7 @@ Desde `simulacion/servicio/`:
 ```bash
 python run.py                 # Las Condes + Providencia, punta tarde, tiempo real, 127.0.0.1:8000
 python run.py --perfil eod_valle            # demanda y plan Webster de valle
-python run.py --escenario ../simulacion/experimentos/scenarios/eje_comunal   # el eje anterior
+python run.py --escenario ../experimentos/scenarios/eje_comunal   # el eje anterior
 python run.py --velocidad 5   # 5 veces más rápido, para pruebas
 python -m pytest tests        # pruebas
 ```
