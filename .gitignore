@@ -21,39 +21,37 @@ docs/index.bleve/
 *_health.log
 _health.log
 *.tripinfo.xml
-tsc-thesis/results/*.json
-tsc-thesis/results/tb/
-tsc-thesis/models/
-tsc-thesis/logs/
+simulacion/experimentos/results/*.json
+simulacion/experimentos/results/tb/
+simulacion/experimentos/models/
+simulacion/experimentos/logs/
 docs/informe/generador/node_modules/
-# Réplicas de demanda: se regeneran con scripts/build_demand_profiles.py
-tsc-thesis/scenarios/*/demand/train/
-tsc-thesis/scenarios/*/demand/eval/
-tsc-thesis/data/waze/congestiones_waze_*.json
-tsc-thesis/scenarios/*/map.osm
-tsc-thesis/scenarios/*/trips.trips.xml
+# Réplicas de demanda: se regeneran con scripts/demanda/build_demand_profiles.py
+simulacion/experimentos/scenarios/*/demand/train/
+simulacion/experimentos/scenarios/*/demand/eval/
+simulacion/experimentos/data/waze/congestiones_waze_*.json
+simulacion/experimentos/scenarios/*/map.osm
+simulacion/experimentos/scenarios/*/trips.trips.xml
 *.zip
 
 # Terreno: los videos contienen rostros y patentes; solo se versionan los CSV extraídos
-tsc-thesis/data/terreno/videos/
-tsc-thesis/data/terreno/**/*.mp4
-tsc-thesis/data/terreno/**/*.mov
+simulacion/experimentos/data/terreno/videos/
+simulacion/experimentos/data/terreno/**/*.mp4
+simulacion/experimentos/data/terreno/**/*.mov
 
-# Recuadros OSM del eje (~85 MB): se regeneran con scripts/download_axis_osm.py
-tsc-thesis/scenarios/*/osm_tiles/
+# Recuadros OSM del eje (~85 MB): se regeneran con scripts/red/download_axis_osm.py
+simulacion/experimentos/scenarios/*/osm_tiles/
 
 # Microdatos EOD 2012 (~25 MB): viajes.csv, personas.csv y ViajesDifusion.csv de SECTRA; ver docs/datos/12-demanda-eod.md
-tsc-thesis/data/eod2012/
-# Corridas intermedias de exportar_tiempos_app.py; la tabla final queda en backend/datos/
-tsc-thesis/results/tiempos_app/
-# Rutas de los perfiles EOD (~18 MB): se regeneran con scripts/build_demand_eod.py
-tsc-thesis/scenarios/*/demand/routes_eod_*.rou.xml
+simulacion/experimentos/data/eod2012/
+# Corridas intermedias de exportar_tiempos_app.py; la tabla final queda en backend/via-api/datos/
+simulacion/experimentos/results/tiempos_app/
+# Rutas de los perfiles EOD (~18 MB): se regeneran con scripts/demanda/build_demand_eod.py
+simulacion/experimentos/scenarios/*/demand/routes_eod_*.rou.xml
 # Excepción: la demanda validada del área la usa el servicio de simulación (y su imagen Docker)
-!tsc-thesis/scenarios/las_condes_providencia/demand/routes_eod_valle.rou.xml
-!tsc-thesis/scenarios/las_condes_providencia/demand/routes_eod_punta_tarde.rou.xml
+!simulacion/experimentos/scenarios/las_condes_providencia/demand/routes_eod_valle.rou.xml
+!simulacion/experimentos/scenarios/las_condes_providencia/demand/routes_eod_punta_tarde.rou.xml
 
-# App «Vía» (rama dev-benja) clonada dentro de TESIS para demo-web.ps1: es otro checkout del repo
-CAPSTONE-dev-benja/
 
-# Dominio fijo de ngrok para demo-remota.ps1: local, no se publica (backend sin autenticacion)
+# Dominio fijo de ngrok para scripts/demo-remota.ps1: local, no se publica (backend sin autenticacion)
 .ngrok-dominio

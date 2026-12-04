@@ -116,7 +116,7 @@ def populate_1_1():
             "3. Pruebas y Certificación de Calidad de Software",
             "Perfil de Egreso — Disciplinaria | Unidades: 1.1 Diseña pruebas, 1.2 Aplica pruebas de validación, 1.3 Desarrolla mejoras.",
             1, # ED
-            "He diseñado y ejecutado una suite de 12 pruebas automatizadas con el framework pytest (tests/test_pipeline.py y tests/test_demand_and_network.py), alcanzando un 100% de aprobación continua (12/12 passed en 2.63s). Valido invariantes físicas de conmutación de semáforos, límites de ciclo de Webster y preservación de estados en TraCI. Además, desarrollé scripts/diagnose_net.py para verificar la sanidad de la red Alameda-Providencia, certificando 0 colisiones, 0 teletransportes y declarándola 'APTA'."
+            "He diseñado y ejecutado una suite de 12 pruebas automatizadas con el framework pytest (tests/test_pipeline.py y tests/test_demand_and_network.py), alcanzando un 100% de aprobación continua (12/12 passed en 2.63s). Valido invariantes físicas de conmutación de semáforos, límites de ciclo de Webster y preservación de estados en TraCI. Además, desarrollé scripts/red/diagnose_net.py para verificar la sanidad de la red Alameda-Providencia, certificando 0 colisiones, 0 teletransportes y declarándola 'APTA'."
         ),
         # Competencia 4
         (

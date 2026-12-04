@@ -9,7 +9,7 @@ hábiles de unas 4 h en terreno, más ~6 h de extracción desde los videos.
 
 ## 1. Cruces de la muestra
 
-Lista completa con coordenadas e identificador SUMO en `tsc-thesis/data/terreno/cruces_muestra.csv`.
+Lista completa con coordenadas e identificador SUMO en `simulacion/experimentos/data/terreno/cruces_muestra.csv`.
 
 El eje va de Matucana (límite de Santiago con Estación Central) hasta el término de Av. Apoquindo, junto a Camino El
 Alba, y tiene ~86 puntos semaforizados (37 en Santiago, 23 en Providencia y 26 en Las Condes, incluidos pasos
@@ -105,7 +105,7 @@ C04-PM-D1,eje,rojo,151.0,
 C04-PM-D1,eje,verde,192.6,
 ```
 
-4. Procesar: `python scripts/procesar_terreno.py` genera `data/terreno/resumen_tiempos.csv` con ciclo, verde,
+4. Procesar: `python scripts/terreno/procesar_terreno.py` genera `data/terreno/resumen_tiempos.csv` con ciclo, verde,
    amarillo y rojo (media y desviación) por medición y grupo. Avisa si algún grupo tiene menos de 3 ciclos completos y
    marca `ciclo_variable = si` cuando el ciclo varía más de 4 s.
 
@@ -122,4 +122,4 @@ C04-PM-D1,eje,verde,192.6,
 - Grabar siempre desde la vereda, nunca desde la calzada ni desde un vehículo en movimiento.
 - Encuadrar los semáforos, no a las personas.
 - **Los videos no se suben a git ni se publican** (rostros y patentes): quedan en
-  `tsc-thesis/data/terreno/videos/`, excluida del repositorio. Solo se publican los CSV con tiempos extraídos.
+  `simulacion/experimentos/data/terreno/videos/`, excluida del repositorio. Solo se publican los CSV con tiempos extraídos.

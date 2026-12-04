@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-RES = os.path.join(RAIZ, "tsc-thesis", "results")
+RES = os.path.join(RAIZ, "simulacion", "experimentos", "results")
 OUT = os.path.join(RAIZ, "docs", "informe", "figuras", "comparativa")
 os.makedirs(OUT, exist_ok=True)
 

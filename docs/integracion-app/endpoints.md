@@ -2,7 +2,7 @@
 
 Lista de todos los endpoints que intervienen en la app móvil, con un ejemplo listo para ejecutar, la respuesta
 esperada y una columna para anotar el resultado cuando se prueben. El contrato completo está en
-[`backend/README.md`](../../backend/README.md).
+[`backend/via-api/README.md`](../../backend/via-api/README.md).
 
 Verificado el 4 de noviembre de 2026 contra el backend local con la simulación `eje_comunal` (Webster): 26 de 26
 pruebas respondieron lo esperado.
@@ -20,12 +20,12 @@ pruebas respondieron lo esperado.
 
    | Herramienta | Archivo | Uso |
    |---|---|---|
-   | Script de humo (PowerShell) | [`backend/pruebas/probar-endpoints.ps1`](../../backend/pruebas/probar-endpoints.ps1) | Recorre todos los endpoints de esta lista, encadena los ids (ruta → viaje → ubicación) y resume OK/FALLA. `-Base` cambia el servidor y `-Salida` guarda las respuestas. |
-   | Peticiones sueltas | [`backend/pruebas/via.http`](../../backend/pruebas/via.http) | Para VS Code (extensión REST Client) o IntelliJ/GoLand: un clic por petición. |
+   | Script de humo (PowerShell) | [`backend/via-api/pruebas/probar-endpoints.ps1`](../../backend/via-api/pruebas/probar-endpoints.ps1) | Recorre todos los endpoints de esta lista, encadena los ids (ruta → viaje → ubicación) y resume OK/FALLA. `-Base` cambia el servidor y `-Salida` guarda las respuestas. |
+   | Peticiones sueltas | [`backend/via-api/pruebas/via.http`](../../backend/via-api/pruebas/via.http) | Para VS Code (extensión REST Client) o IntelliJ/GoLand: un clic por petición. |
    | curl | Ejemplos de abajo | En PowerShell usar `curl.exe`, no `curl` (que es un alias de `Invoke-WebRequest`). |
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File backend\pruebas\probar-endpoints.ps1
+   powershell -ExecutionPolicy Bypass -File backend\via-api\pruebas\probar-endpoints.ps1
    ```
 
 3. Desde el celular por USB el backend se ve en `http://127.0.0.1:8080` después de `adb reverse tcp:8080 tcp:8080`;
@@ -138,9 +138,9 @@ Franjas: días hábiles, punta mañana 07:00–09:00, punta tarde 17:30–20:00 
 fines de semana, valle de 09:00 a 21:00. De noche no hay datos: las rutas vienen sin `estimacion`, sin
 `recomendada` y en el orden del enrutador.
 
-Los datos salen de `backend/datos/tiempos_area.json` por defecto (simulación de Las Condes + Providencia con demanda
+Los datos salen de `backend/via-api/datos/tiempos_area.json` por defecto (simulación de Las Condes + Providencia con demanda
 EOD; `VIA_TIEMPOS_EJE` permite usar otra tabla, como `tiempos_eje.json` del eje Alameda–Providencia–Apoquindo; ver
-`backend/README.md`). Fuera de las calles simuladas no hay datos y la duración del enrutador se multiplica
+`backend/via-api/README.md`). Fuera de las calles simuladas no hay datos y la duración del enrutador se multiplica
 por el índice de congestión de la franja. Son estimaciones de simulación, no tráfico en vivo.
 
 Para probar las tres franjas y la noche: repetir el ejemplo con `"hora"` igual a `"08:00"`, `"12:00"`, `"18:15"` y

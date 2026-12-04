@@ -35,11 +35,11 @@ peatonales semaforizados, así que el número de intersecciones es menor).
 `scenarios/eje_comunal` cubre todo el MVP, de Matucana al término de Av. Apoquindo. Se reconstruye con:
 
 ```
-python scripts/download_axis_osm.py --out scenarios/eje_comunal --buffer 150
-python scripts/build_santiago.py --osm=<recuadros> --out scenarios/eje_comunal --tls-join-dist 30 --keep-geo-boundary=<franja_poly.txt>
-python scripts/fix_tls.py --scenario scenarios/eje_comunal
-python scripts/list_axis_tls.py --scenario scenarios/eje_comunal
-python scripts/diagnose_net.py --scenario scenarios/eje_comunal
+python scripts/red/download_axis_osm.py --out scenarios/eje_comunal --buffer 150
+python scripts/red/build_santiago.py --osm=<recuadros> --out scenarios/eje_comunal --tls-join-dist 30 --keep-geo-boundary=<franja_poly.txt>
+python scripts/red/fix_tls.py --scenario scenarios/eje_comunal
+python scripts/red/list_axis_tls.py --scenario scenarios/eje_comunal
+python scripts/red/diagnose_net.py --scenario scenarios/eje_comunal
 ```
 
 - **Franja:** 150 m a cada lado del eje (provisional; ver decisión abierta 5), cortada en Matucana. Polígono en

@@ -132,7 +132,7 @@ def populate_autoevaluacion():
         # 1.1
         ("Se diseñó e implementó una arquitectura formal de pruebas automatizadas mediante el framework pytest (tests/test_pipeline.py y tests/test_demand_and_network.py), validando la coherencia física de los planes semafóricos, cálculo del ciclo óptimo (C_min=45s, C_max=150s), reparto de verdes mínimos (g_min=10s) y preservación de invariantes de simulación en TraCI."),
         # 1.2
-        ("Se aplican pruebas continuas con una tasa de éxito del 100% (12/12 passed en 2.63s) en entorno nativo de Windows 11. Adicionalmente, el script especializado scripts/diagnose_net.py ejecuta pruebas de estrés topológico sobre la red Alameda-Providencia, certificando 0 teletransportes, 0 colisiones y declarando la red formalmente como 'APTA'."),
+        ("Se aplican pruebas continuas con una tasa de éxito del 100% (12/12 passed en 2.63s) en entorno nativo de Windows 11. Adicionalmente, el script especializado scripts/red/diagnose_net.py ejecuta pruebas de estrés topológico sobre la red Alameda-Providencia, certificando 0 teletransportes, 0 colisiones y declarando la red formalmente como 'APTA'."),
         # 1.3
         ("A partir de las pruebas de diagnóstico que detectaron bloqueos vehiculares y semáforos monopolares en la red real, se refactorizó la topología vial con NETCONVERT, se corrigió el cálculo de demora media vehicular (usando time_loss_mean) y se ajustaron las distribuciones de probabilidad de rutas para garantizar fluidez continua."),
         # 2.1
@@ -311,7 +311,7 @@ def populate_autoevaluacion():
     add_bullet_point(
         doc,
         "Competencia 1 — Pruebas y Certificación de Software: ",
-        "Se implementó una suite completa de pruebas automatizadas mediante pytest (tests/test_pipeline.py y tests/test_demand_and_network.py, con 12/12 pruebas aprobadas al 100%), asegurando la verificación de invariantes físicas del simulador, sanidad de planes semafóricos y cálculo de métricas. Asimismo, se desarrolló scripts/diagnose_net.py para certificar que la red vial carezca de colisiones o teletransportes (declarada formalmente 'APTA')."
+        "Se implementó una suite completa de pruebas automatizadas mediante pytest (tests/test_pipeline.py y tests/test_demand_and_network.py, con 12/12 pruebas aprobadas al 100%), asegurando la verificación de invariantes físicas del simulador, sanidad de planes semafóricos y cálculo de métricas. Asimismo, se desarrolló scripts/red/diagnose_net.py para certificar que la red vial carezca de colisiones o teletransportes (declarada formalmente 'APTA')."
     )
     add_bullet_point(
         doc,

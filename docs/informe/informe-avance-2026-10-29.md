@@ -77,7 +77,7 @@ El repositorio quedó agrupado por categoría y con un mapa de importancia en el
 
 - **Documentos:** `docs/` separado en `anteproyecto/`, `informe/`, `decisiones/`, `entorno/`, `datos/` y `uml/`, con un índice que marca cada archivo como esencial, de referencia o de consulta ocasional.
 - **Evidencias del ramo:** las autoevaluaciones y el diario de reflexión de fase 1, junto con los scripts que los generan, pasaron a `capstone/`, fuera del trabajo de tesis.
-- **Material exploratorio:** los scripts de Waze, *rerouting* y Overpass pasaron a `tsc-thesis/scripts/exploratorio/`, y la muestra de Waze a `tsc-thesis/data/waze/`. Quedan visiblemente fuera del alcance, como pedía el informe de estado del 22-oct.
+- **Material exploratorio:** los scripts de Waze, *rerouting* y Overpass pasaron a `simulacion/experimentos/scripts/exploratorio/`, y la muestra de Waze a `simulacion/experimentos/data/waze/`. Quedan visiblemente fuera del alcance, como pedía el informe de estado del 22-oct.
 - **Modelo UML:** diagrama de actores, vista general de casos de uso y un diagrama por subsistema (escenario, control y análisis). Son 5 actores humanos (Investigador y Revisor, que se especializa en Profesor guía, Comisión evaluadora e Investigador externo), 3 sistemas externos (OpenStreetMap, fuentes de datos de movilidad y SUMO) y 22 casos de uso trazados a scripts y objetivos específicos. De ellos, 15 están implementados, 4 parcialmente y 3 pendientes (calibrar demanda, validar escenario y robustez).
 
 Las 27 pruebas pasan antes y después de la reorganización.

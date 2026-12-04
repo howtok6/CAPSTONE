@@ -6,14 +6,15 @@ entorno de pruebas que provee datos de tráfico, y todos los servicios se comuni
 ```
 ┌──────────────┐  HTTP /v1   ┌──────────────┐  HTTP  ┌───────────────────────────┐
 │ App Vía      │────────────▶│ Backend Go   │───────▶│ Simulación (Python, SUMO) │  entorno de pruebas
-│ Flutter      │             │ backend/     │        │ simulacion/               │  → en producción, datos reales
-│ (dev-benja)  │             │ :8080        │        │ :8000, solo red interna   │
+│ Flutter      │             │ backend/     │        │ simulacion/servicio/      │  → en producción, datos reales
+│ frontend/    │             │  via-api/    │        │ :8000, solo red interna   │
+│              │             │ :8080        │        │                           │
 └──────────────┘             │              │  HTTP  ┌───────────────────────────┐
                              │              │───────▶│ OSRM: rutas en auto       │
                              │              │  HTTP  ┌───────────────────────────┐
                              │              │───────▶│ Nominatim: lugares        │
                              └──────────────┘        └───────────────────────────┘
-                                                      tsc-thesis/: investigación de la tesis
+                                                      simulacion/experimentos/: investigación de la tesis
                                                       (la simulación importa su arnés y su red)
 ```
 
@@ -21,10 +22,10 @@ entorno de pruebas que provee datos de tráfico, y todos los servicios se comuni
 
 | Componente | Carpeta | Responsable de | No hace |
 |---|---|---|---|
-| App «Vía» | `mockup/` en la rama `dev-benja` | Interfaz, GPS del celular, mapa | No llama a OSRM, Nominatim ni a la simulación |
-| Backend | `backend/` | Contrato `/v1`, lógica de negocio (semáforos de una ruta, próximo semáforo, viajes), caché y límites de los servicios externos | No simula ni calcula rutas por sí mismo |
-| Simulación | `simulacion/` | Estado de semáforos por acceso, tráfico por calle, viajes simulados | No conoce a la app ni a los usuarios |
-| Tesis | `tsc-thesis/` | Experimentos: controladores, agente, evaluación | No depende de la app ni del backend |
+| App «Vía» | `frontend/` | Interfaz, GPS del celular, mapa | No llama a OSRM, Nominatim ni a la simulación |
+| Backend | `backend/via-api/` | Contrato `/v1`, lógica de negocio (semáforos de una ruta, próximo semáforo, viajes), caché y límites de los servicios externos | No simula ni calcula rutas por sí mismo |
+| Simulación | `simulacion/servicio/` | Estado de semáforos por acceso, tráfico por calle, viajes simulados | No conoce a la app ni a los usuarios |
+| Tesis | `simulacion/experimentos/` | Experimentos: controladores, agente, evaluación | No depende de la app ni del backend |
 
 ## Decisiones (4-nov-2026)
 
@@ -34,7 +35,7 @@ entorno de pruebas que provee datos de tráfico, y todos los servicios se comuni
 | Comunicación entre servicios | HTTP + JSON | Cada servicio se reemplaza sin tocar los demás |
 | Cómo se sigue al usuario | GPS real del celular + viaje simulado para demos | El GPS es el caso real; el simulado permite probar sin moverse |
 | Dónde se guardan viajes y ubicaciones | En memoria, detrás de una interfaz | Suficiente para el prototipo; se cambia por una base de datos sin tocar la lógica |
-| Ubicación en el repositorio | `backend/` y `simulacion/` en `master` | Junto a `tsc-thesis/`; la app sigue en `dev-benja` |
+| Ubicación en el repositorio | `frontend/`, `backend/via-api/` y `simulacion/servicio/` | Junto a `simulacion/experimentos/`. Desde el 3-dic-2026 la app también está en esta rama (antes vivía en `dev-benja`) |
 | Rol de la simulación | Proveedor de tráfico detrás de una interfaz (`servicios.ProveedorTrafico`) | En producción se conecta una fuente real (p. ej. UOCT) con el mismo contrato |
 
 ## Ejecutar todo
@@ -54,8 +55,8 @@ cd backend && go run ./cmd/via-backend    # :8080
 
 ## Contratos
 
-- Backend `/v1` (lo que consume la app): [`../backend/README.md`](../backend/README.md).
-- Simulación (lo que consume el backend): [`../simulacion/README.md`](../simulacion/README.md).
+- Backend `/v1` (lo que consume la app): [`../backend/via-api/README.md`](../backend/via-api/README.md).
+- Simulación (lo que consume el backend): [`../simulacion/servicio/README.md`](../simulacion/servicio/README.md).
 
 ## Limitaciones conocidas
 

@@ -33,19 +33,19 @@ simulada…») y no inicia el recorrido.
 
 ## 4. Cómo funciona por dentro
 
-### Simulación (`simulacion/via_sim/`)
+### Simulación (`simulacion/servicio/via_sim/`)
 
 - `POST /viajes` acepta, además de `{"ruta": 0}`, un viaje libre:
   `{"origen": {"lat", "lon"}, "destino": {"lat", "lon"}, "nombre_destino": "…"}`.
-  Valida que ambos puntos estén dentro de las comunas (`tsc-thesis/scenarios/las_condes_providencia/comunas.geojson`),
+  Valida que ambos puntos estén dentro de las comunas (`simulacion/experimentos/scenarios/las_condes_providencia/comunas.geojson`),
   a menos de 150 m de una calle para autos y a más de 200 m entre sí. Calcula la ruta más rápida con
   `findRoute` de SUMO, pone el vehículo y responde también `recorrido` (trazado, semáforos y distancia).
 - `GET /ajustes` y `POST /ajustes`: la **velocidad** cambia al instante; el **perfil** de demanda (`eod_valle`,
   `eod_punta_tarde`) reinicia la simulación con su demanda y su plan Webster. Mientras se reinicia, `lista` es
   false y los viajes en curso quedan `reiniciado`. Medido: el reinicio toma 3 a 6 segundos.
-- No se modificó nada de `tsc-thesis/`.
+- No se modificó nada de `simulacion/experimentos/`.
 
-### Backend (`backend/`)
+### Backend (`backend/via-api/`)
 
 - `POST /v1/viajes` en modo `simulado` acepta `paradas` (usa la primera y la última) y `nombre_destino`. La
   respuesta de creación trae `recorrido`; las consultas siguientes no lo repiten.
@@ -75,11 +75,11 @@ simulada…») y no inicia el recorrido.
 ## 6. Limitaciones conocidas y pendientes
 
 - **Taco bloqueado en punta tarde.** Hacia el minuto 30 simulado se forma un bloqueo en Av. Tobalaba. Como la tesis
-  desactiva el teletransporte de SUMO (`--time-to-teleport -1` en `tsc-thesis/src/tsc/sumo_env.py`), un auto que
+  desactiva el teletransporte de SUMO (`--time-to-teleport -1` en `simulacion/experimentos/src/tsc/sumo_env.py`), un auto que
   cae ahí queda detenido para siempre. Reproducido con Guillermo Acuña → Martín de Zamora. En valle casi no pasa.
   **Pendiente (sin implementar):** que solo el auto de la app calcule la ruta con los tacos actuales y, si queda
   detenido mucho rato, se adelante al tramo libre siguiente. No afectaría los resultados de la tesis.
-- **`sumo-data` fijado (resuelto el 26-nov).** `simulacion/requirements.txt` ahora fija `sumo-data==1.27.1`;
+- **`sumo-data` fijado (resuelto el 26-nov).** `simulacion/servicio/requirements.txt` ahora fija `sumo-data==1.27.1`;
   antes, en Mac se instalaba la 1.28 y SUMO no arrancaba (faltaba `libproj`).
 - **Docker.** `comunas.geojson` no se copia a la imagen de la simulación; ahí solo se exige que el punto esté cerca
   de una calle de la red (que cubre el área más 400 m).

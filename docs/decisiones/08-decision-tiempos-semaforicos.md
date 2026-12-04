@@ -21,8 +21,8 @@ Fuentes: [WazeRouteCalculator](https://www.github.com/kovacsbalu/WazeRouteCalcul
 
 ## Método de estimación de tiempos (tres capas)
 
-1. **Plan base estimado.** Para cada semáforo del eje: ciclo y repartos con Webster (`scripts/build_webster.py`) a partir de la demanda estimada, con entreverdes y verdes mínimos realistas.
-2. **Muestra de terreno.** Ciclo, verde, amarillo y rojo medidos en 13 cruces del eje (de Matucana al término de Av. Apoquindo), en tres franjas horarias. Protocolo en `09-protocolo-terreno.md`; datos en `tsc-thesis/data/terreno/`. La muestra se usa para:
+1. **Plan base estimado.** Para cada semáforo del eje: ciclo y repartos con Webster (`scripts/controladores/build_webster.py`) a partir de la demanda estimada, con entreverdes y verdes mínimos realistas.
+2. **Muestra de terreno.** Ciclo, verde, amarillo y rojo medidos en 13 cruces del eje (de Matucana al término de Av. Apoquindo), en tres franjas horarias. Protocolo en `09-protocolo-terreno.md`; datos en `simulacion/experimentos/data/terreno/`. La muestra se usa para:
     - **anclar el ciclo por tramo y franja:** si los cruces medidos de un mismo tramo comparten ciclo (corredor coordinado), ese ciclo se impone a los cruces no medidos del tramo y Webster solo reparte los verdes;
     - **medir el error de la estimación:** diferencia entre el plan Webster y lo medido en los 13 cruces (error absoluto medio de ciclo y de verde), que se declara en la tesis;
     - **detectar cruces actuados o adaptativos:** ciclo que varía más de 4 s entre ciclos consecutivos.
@@ -30,7 +30,7 @@ Fuentes: [WazeRouteCalculator](https://www.github.com/kovacsbalu/WazeRouteCalcul
 
 ## Plan Webster de la red del eje (27-oct-2026)
 
-`scripts/build_webster.py` genera el plan en tres pasos:
+`scripts/controladores/build_webster.py` genera el plan en tres pasos:
 
 1. **Calibración:** una hora simulada con tiempo fijo mide el flujo por fase de los 86 semáforos.
 2. **Webster por semáforo:** ciclo óptimo y reparto de verdes.
@@ -60,7 +60,7 @@ terreno.
 ## Ajuste de Webster (5-nov-2026)
 
 Reemplaza lo anterior en dos puntos, medidos solo con demandas de entrenamiento de punta tarde
-(`scripts/ajustar_baselines.py`, 3 réplicas por configuración).
+(`scripts/controladores/ajustar_baselines.py`, 3 réplicas por configuración).
 
 - **Flujos.** Una corrida de calibración con tiempo fijo en red congestionada mide lo que el semáforo deja pasar, no lo
   que llega. Con esos flujos, ninguna de las 24 configuraciones bajó de unos 330 s de demora. Medidos con el controlador

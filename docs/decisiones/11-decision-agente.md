@@ -29,13 +29,13 @@ de comparación para MAPPO (crítico centralizado) en el tramo de Providencia.
 | Por qué aquí | PPO hace 10 pasadas de minilotes sobre el mismo lote: el momento suaviza el ruido entre minilotes | Útil en el ablation si las recompensas resultan muy ruidosas |
 | Parámetros | `eps = 1e-5` | `alpha = 0,99`, `eps = 1e-5` |
 
-Se elige con `--optimizer adam|rmsprop` en `scripts/train_rl.py`. La tasa de aprendizaje parte en 3·10⁻⁴ y baja
+Se elige con `--optimizer adam|rmsprop` en `scripts/agente/train_rl.py`. La tasa de aprendizaje parte en 3·10⁻⁴ y baja
 linealmente a 0 al final del entrenamiento (`--lr-schedule linear`): las primeras actualizaciones exploran y las
 últimas afinan.
 
 ## Qué semáforos controla
 
-Solo los **64 del eje** (`scenarios/eje_comunal/tls_eje.json`, generado por `scripts/list_axis_tls.py`). Los 22 de
+Solo los **64 del eje** (`scenarios/eje_comunal/tls_eje.json`, generado por `scripts/red/list_axis_tls.py`). Los 22 de
 las transversales siguen su programa de tiempo fijo. `train_rl.py` y `eval_rl.py` usan la misma lista
 (`--control auto|eje|todos`), así que no puede evaluarse un agente con un alcance distinto al de su entrenamiento.
 
@@ -69,7 +69,7 @@ la conmutación excesiva que se temía en la prueba del 24-oct no persistió.
 
 **Comparabilidad con los controladores clásicos.** Los adaptativos (`greedy`, `maxpressure`) ahora avanzan con reloj de
 1 s para que el ámbar dure 3 s, deciden cada 5 s como el agente y controlan los mismos 64 semáforos.
-`scripts/verificar_paridad.py` corre la misma regla en ambos arneses: 109,4 s frente a 110,3 s (+0,8 %, 3 réplicas).
+`scripts/agente/verificar_paridad.py` corre la misma regla en ambos arneses: 109,4 s frente a 110,3 s (+0,8 %, 3 réplicas).
 
 **Generalización.** Entrenado solo con punta tarde, el agente queda +3 % respecto del mejor baseline en valle y entre
 −18 % y −32 % en punta mañana, punta tarde y sobresaturado, con baselines ajustados (`ESTADO_DEL_PROYECTO.md` §6.6). Por

@@ -7,7 +7,7 @@
 **Programa:** Ingeniería en Informática, DUOC UC  
 **Fecha de corte:** 2 de diciembre de 2026. La primera parte (§A a §F) es el estado vigente; desde «Registro anterior» queda, sin cambios, el informe del 22-oct (actualizado el 5-nov), que describe el eje como MVP.  
 **Entorno de ejecución:** Windows 11 nativo (Python 3.13 / SUMO 1.27.1 / libsumo / PyTorch 2.8.0); app Flutter 3.47, backend Go 1.25, Docker Desktop.  
-**Ramas:** `escenario-las-condes-providencia` (tesis, backend, simulación y docs; pendiente de fusión a `master`) y `dev-benja` (app «Vía»). Repositorio público `github.com/howtok6/CAPSTONE`.
+**Ramas:** `escenario-las-condes-providencia` (app «Vía», backend, simulación y docs; pendiente de fusión a `master`). Desde el 3-dic-2026 el repositorio se ordena en `frontend/`, `backend/` y `simulacion/` (ver `README.md`); `dev-benja` queda como historia de la app. Repositorio público `github.com/howtok6/CAPSTONE`.
 
 ---
 
@@ -38,7 +38,7 @@ finales, informe, script maestro y fusión a `master` (§F).
 | N.º | Objetivo | Estado | Dónde está |
 |:---:|:---|:---:|:---|
 | **OE1** | Escenario microscópico calibrado (≥ 8 intersecciones) | 🟢 | Red de Las Condes + Providencia con semáforos UOCT (`docs/datos/13`), depurada y validada con TomTom: en punta tarde sesgo +0,6 km/h, MAE 8,7 km/h, índice de congestión 0,69 vs 0,71 (`docs/datos/14`, §3–§6). Demanda EOD a escala 0,18 y speedFactor 0,7. Punta mañana: se usan los resultados de la tarde, respaldado con la captura del 1-dic (`docs/datos/14`, §9). Sin terreno ni datos UOCT de tiempos |
-| **OE2** | Controladores de referencia | 🟢 | Tiempo fijo, Webster coordinado, voraz y Max-Pressure ajustado (`src/tsc/controllers/`, `scripts/ajustar_baselines.py`) |
+| **OE2** | Controladores de referencia | 🟢 | Tiempo fijo, Webster coordinado, voraz y Max-Pressure ajustado (`src/tsc/controllers/`, `scripts/controladores/ajustar_baselines.py`) |
 | **OE3** | Formulación Dec-POMDP | 🟢 | Implementada en `src/tsc/rl_env.py`; especificación formal en `docs/decisiones/15-especificacion-dec-pomdp.md` |
 | **OE4** | Dos configuraciones MARL (independiente y CTDE) | 🟢 | IPPO v2 en el área (3 semillas) y MAPPO con crítico centralizado en Providencia (3 semillas). Variantes de recompensa: no se hicieron (§F) |
 | **OE5** | Evaluación comparativa con réplicas y prueba estadística | 🟢 | 10 réplicas por controlador en valle y punta tarde, misma red y mismas réplicas; IC 95 % y Wilcoxon pareado (`docs/datos/14`, §7) |
@@ -79,23 +79,23 @@ p = Wilcoxon pareado por réplica. Tablas completas en `docs/datos/14-depuracion
 
 | Pieza | Rama y carpeta | Qué hace |
 |---|---|---|
-| Simulación en vivo | `escenario-las-condes-providencia`, `simulacion/` | SUMO del área con Webster coordinado a velocidad real; semáforos, tráfico por calle y viajes simulados A → B; ajustes de velocidad (1x/3x/5x) y horario |
-| Backend Go | misma rama, `backend/` | API `/v1` para la app: rutas (OSRM) con desvíos y ranking según la simulación por hora, tráfico por tramos, «salir a / llegar a», búsqueda de lugares (Nominatim), viajes GPS y simulados. Contrato en `docs/integracion-app/endpoints.md` |
-| App «Vía» (Flutter) | `dev-benja`, `frontend/` | Mapa 3D low poly, lupa «¿A dónde vas?» con destinos recientes compartidos con «Proponer ruta», hasta 3 rutas por los minutos simulados y km con tráfico, próximo semáforo, capas, tema claro/oscuro, recorridos de demostración. En celular y en navegador (vista web desde 900 px) |
+| Simulación en vivo | `escenario-las-condes-providencia`, `simulacion/servicio/` | SUMO del área con Webster coordinado a velocidad real; semáforos, tráfico por calle y viajes simulados A → B; ajustes de velocidad (1x/3x/5x) y horario |
+| Backend Go | misma rama, `backend/via-api/` | API `/v1` para la app: rutas (OSRM) con desvíos y ranking según la simulación por hora, tráfico por tramos, «salir a / llegar a», búsqueda de lugares (Nominatim), viajes GPS y simulados. Contrato en `docs/integracion-app/endpoints.md` |
+| App «Vía» (Flutter) | misma rama, `frontend/` | Mapa 3D low poly, lupa «¿A dónde vas?» con destinos recientes compartidos con «Proponer ruta», hasta 3 rutas por los minutos simulados y km con tráfico, próximo semáforo, capas, tema claro/oscuro, recorridos de demostración. En celular y en navegador (vista web desde 900 px) |
 
 Estado reciente (30-nov a 2-dic): rutas alternativas que evitan el tráfico al tocar el mapa, hora de salida
 estilo Google Maps, lupa y capas, Configuración, ícono nuevo, vista web, historial común de destinos y rehacer una
-ruta sin acumularla. Ver `CAPSTONE-dev-benja/frontend/README.md` (historial de cambios).
+ruta sin acumularla. Ver `frontend/README.md` (historial de cambios).
 
 ## E. Cómo levantarlo y probarlo
 
 * **Todo en un PC nuevo:** [`docs/integracion-app/levantar-en-otro-pc.md`](docs/integracion-app/levantar-en-otro-pc.md)
-  (clonar las dos ramas, `docker compose up -d --build`, `demo-web.ps1`; alternativa sin Docker en tres
+  (clonar las dos ramas, `docker compose up -d --build`, `scripts/demo-web.ps1`; alternativa sin Docker en tres
   terminales; red local, APK y demo por internet).
-* **App web:** `powershell -ExecutionPolicy Bypass -File .\demo-web.ps1` → http://localhost:8090.
-* **Demo remota (celular por internet):** `.\demo-remota.ps1` con el dominio de ngrok en `.ngrok-dominio`
+* **App web:** `powershell -ExecutionPolicy Bypass -File .\scripts\demo-web.ps1` → http://localhost:8090.
+* **Demo remota (celular por internet):** `.\scripts\demo-remota.ps1` con el dominio de ngrok en `.ngrok-dominio`
   (archivo local, fuera de git).
-* **Experimentos:** `tsc-thesis/README.md` y `docs/datos/13` §6 («Reproducir»).
+* **Experimentos:** `simulacion/experimentos/README.md` y `docs/datos/13` §6 («Reproducir»).
 
 Pruebas automatizadas (2-dic-2026, todas pasan): `tsc-thesis` 36 (pytest), `simulacion` 8 (pytest), `backend`
 7 paquetes (`go test ./...`) y la app 62 (`flutter test`, más `flutter analyze` sin problemas).
@@ -104,14 +104,14 @@ Pruebas automatizadas (2-dic-2026, todas pasan): `tsc-thesis` 36 (pytest), `simu
 
 1. **Decidir cómo reportar H1/H3**: reportar el empate en demora tal cual, con las ganancias en cola y timeLoss, o
    probar una recompensa de cola o presión si hay tiempo (las variantes de recompensa de OE4 no se hicieron).
-2. **Figuras v2** del área (`scripts/resumen_area.py`) e **informe final**.
+2. **Figuras v2** del área (`scripts/analisis/resumen_area.py`) e **informe final**.
 3. **Reproducibilidad**: script maestro, `requirements.txt` completo (hoy `torch` y `ray[rllib]` van comentados como
    instalación aparte) y entorno virtual.
 4. **Fusionar** `escenario-las-condes-providencia` a `master` (master solo tiene, desde el 17-nov, dos cambios al
    encabezado de este archivo, ya incorporados).
 5. Validar con el profesor guía cómo quedan H1/H3 y el recorte de MAPPO a Providencia.
 6. Opcional: calibrar la demanda propia de la mañana (escala ~0,13) y revisar a mano los 21 cruces UOCT sin nodo en
-   la red (`docs/datos/14`, §8); borrar `tsc-thesis\.venv` (CUDA, ~4–5 GB), que no se usa.
+   la red (`docs/datos/14`, §8); borrar `simulacion\experimentos\.venv` (CUDA, ~4–5 GB), que no se usa.
 
 ---
 
@@ -156,7 +156,7 @@ Desde el 22-oct, Waze se usa solo como referencia de tiempo de viaje consultada 
 
 #### Fuente de los tiempos semafóricos (decisión del 22-oct)
 Ubicación de semáforos desde OpenStreetMap. Tiempos estimados con Webster, anclados en una muestra de terreno de
-13 cruces × 3 franjas (`docs/datos/09-protocolo-terreno.md`, datos en `tsc-thesis/data/terreno/`) y calibrados por tiempo de
+13 cruces × 3 franjas (`docs/datos/09-protocolo-terreno.md`, datos en `simulacion/experimentos/data/terreno/`) y calibrados por tiempo de
 viaje por tramo. No se compran programaciones a la UOCT por ahora.
 
 ---
@@ -200,7 +200,7 @@ anteproyecto, los resultados deben reportarse con tamaño de efecto e intervalo 
 ### 4. Auditoría Técnica del Código y Repositorio
 
 #### 4.1 Estructura del Software
-Reorganizada el 29-oct-2026 por categoría e importancia; el mapa completo está en `README.md` (raíz).
+Reorganizada el 29-oct-2026 por categoría e importancia. *(Rutas actualizadas el 3-dic-2026; la estructura vigente está en `README.md`.)*
 ```
 C:\Users\Gabriel\Desktop\TESIS\
 ├── README.md                             # Portada y mapa del repositorio
@@ -216,7 +216,7 @@ C:\Users\Gabriel\Desktop\TESIS\
 ├── capstone/                             # Evidencias del ramo (APT122), fuera de la tesis
 │   ├── fase1/                            # Autoevaluaciones y diario de reflexión
 │   └── generadores/                      # Scripts que rellenan esas plantillas
-└── tsc-thesis/                           # Código y experimentos
+└── simulacion/experimentos/                           # Código y experimentos
     ├── data/terreno/                     # Mediciones de terreno (CSV)
     ├── data/waze/                        # Muestra Waze (exploratoria, no citable)
     ├── models/                           # Políticas guardadas (no versionado en git)
@@ -234,7 +234,7 @@ C:\Users\Gabriel\Desktop\TESIS\
 ```
 
 #### 4.2 Resultados de Pruebas Automatizadas
-Ejecución en PowerShell el 22-oct-2026 (`python -m pytest -q` desde `tsc-thesis/`):
+Ejecución en PowerShell el 22-oct-2026 (`python -m pytest -q` desde `simulacion/experimentos/`):
 ```
 13 passed, 2 warnings in 41.93s
 ```
@@ -258,7 +258,7 @@ que pytest recoge desde la raíz. Pruebas relevantes:
 
 ### 5. Diagnóstico de las Redes de Simulación
 
-Mediante `scripts/diagnose_net.py` se auditó la topología y viabilidad de cada escenario:
+Mediante `scripts/red/diagnose_net.py` se auditó la topología y viabilidad de cada escenario:
 
 | Escenario | Arcos | Semáforos | Semáforos de fase única (< 2 fases verdes) | Arcos críticos (< 25 m entre semáforos distintos) | Veredicto |
 |---|:---:|:---:|:---:|:---:|:---|
@@ -346,7 +346,7 @@ La dirección del resultado (Max-Pressure < greedy < Webster < tiempo fijo) es c
 pero la magnitud (−43,5 %) no debe citarse hasta repetirla con 10–30 semillas y 1 h simulada.
 
 #### 6.5 Perfiles Sintéticos de Demanda Horaria
-Generados con `scripts/build_demand_profiles.py`, que invoca `randomTrips.py` con pesos de origen y destino fijados a
+Generados con `scripts/demanda/build_demand_profiles.py`, que invoca `randomTrips.py` con pesos de origen y destino fijados a
 mano (80 / 15 / 5 entre los tercios poniente, centro y oriente de la red) y períodos de inserción fijos. **No hay un
 paso de calibración contra datos observados.** Prueba de salud de 1 200 s:
 
@@ -397,14 +397,14 @@ efecto; por eso se reportan los porcentajes. Punta tarde en detalle (IC 95 %): `
   semilla, da 216,6 ± 38,0 s e inestable (119–303 s entre réplicas), con bloqueos en parte de ellas.
 * **Ajuste de baselines:** Max-Pressure bajó de 219 a 111 s en demandas de entrenamiento al usar conteo de vehículos sin
   histéresis, y Webster de 330 a 179 s al medir los flujos con el voraz en vez de tiempo fijo. Los barridos están en
-  `results/ajuste_eje_comunal_punta_tarde*.json` y se ejecutaron con `scripts/ajustar_baselines.py`.
+  `results/ajuste_eje_comunal_punta_tarde*.json` y se ejecutaron con `scripts/controladores/ajustar_baselines.py`.
 * **Max-Pressure es el más variable** (IC 95 % de ±14 s en punta tarde, frente a ±2 s del voraz). Se ajustó solo en punta
   tarde y en 3 demandas, y el voraz, pensado como control de sanidad, sigue por delante en tres perfiles.
 * **Punta mañana** da más demora que punta tarde con menos demanda. La cola se concentra en Av. Providencia y Av. Nueva
   Providencia (141 vehículos en cola frente a 64, con el voraz y una demanda): el perfil carga ese par de vías. Debe
   revisarse al validar la demanda.
 * **Verificación del arnés:** la misma regla voraz en `tsc.runner` y en sumo-rl da 109,4 s y 110,3 s (+0,8 %, 3
-  réplicas; `scripts/verificar_paridad.py`). Las diferencias entre controladores no vienen del arnés.
+  réplicas; `scripts/agente/verificar_paridad.py`). Las diferencias entre controladores no vienen del arnés.
 * **Comparabilidad:** los adaptativos tenían ámbar efectivo de 5 s y controlaban los 86 semáforos. Ahora tienen ámbar de 3
   s y controlan los mismos 64 que el agente. Las tablas §6.1–§6.4 son anteriores a este cambio.
 
@@ -419,7 +419,7 @@ efecto; por eso se reportan los porcentajes. Punta tarde en detalle (IC 95 %): `
 4. ✅ **Residuos (`docs/index.bleve/`, logs):** `.gitignore` en la raíz del repositorio.
 5. ✅ **Fase única en Providencia con Condell** (`cluster_133350020_482819423_5741781400`): corregida a dos fases verdes (`GrGGGGGrGGGG` pasante y `rGrrrrGrrrrr` viraje protegido).
 6. ✅ **`diagnose_net.py`:** distingue arcos cortos dentro de un mismo semáforo agrupado.
-7. ✅ **Generador de perfiles** `scripts/build_demand_profiles.py`.
+7. ✅ **Generador de perfiles** `scripts/demanda/build_demand_profiles.py`.
 8. ✅ **Parámetro `--profile`** en `run_baselines.py`, `train_rl.py` y `eval_rl.py`.
 9. ✅ **`GNNRouter`:** reemplazados los datos simulados por lectura vía TraCI. *Nota: la red sigue sin entrenarse.*
 10. ✅ **Pruebas:** `tests/test_demand_and_network.py` agregado.
@@ -448,15 +448,15 @@ si alcanza), MAPPO solo en el tramo de Providencia, dos variantes de recompensa 
 2. ✅ Corregir este informe de estado.
 3. ✅ **Registrar la decisión de escenario** (`docs/decisiones/07-decision-escenario.md`). Pendiente: validarla con el profesor guía.
 3b. ✅ **Construir la red del eje completo** (24-oct): `scenarios/eje_comunal`, APTA; 1 130 arcos, 64 semáforos sobre el eje y 22 en transversales (`docs/decisiones/07`).
-3c. **Terreno de tiempos semafóricos** según `docs/datos/09-protocolo-terreno.md` (13 cruces, 4 días hábiles; versión mínima: valle y punta tarde). Listo cuando `scripts/procesar_terreno.py` entrega ≥3 ciclos completos por cruce y franja.
+3c. **Terreno de tiempos semafóricos** según `docs/datos/09-protocolo-terreno.md` (13 cruces, 4 días hábiles; versión mínima: valle y punta tarde). Listo cuando `scripts/terreno/procesar_terreno.py` entrega ≥3 ciclos completos por cruce y franja.
 4. ✅ **Arreglar `phase_switches`** (24-oct): se cuenta observando la red, no al controlador; funciona con tiempo fijo, Max-Pressure y el agente.
 5. ✅ **Medir la cola de inserción** (24-oct): nueva métrica primaria `delay_all_mean`, que incluye a los vehículos que siguen en la red o esperan entrar al cierre; también `vehicles_running_end` y `vehicles_pending_end`. Pendiente verificar que los cuatro perfiles quedan ordenados de valle a sobresaturado.
 6. ✅ **Fijar el alcance de control** (24-oct): el agente controla los 64 semáforos del eje (`tls_eje.json`); las transversales quedan en tiempo fijo. Optimizador configurable: Adam por defecto, RMSprop como alternativa; tasa de aprendizaje lineal decreciente (`docs/decisiones/11-decision-agente.md`).
 6b. ✅ **Plan Webster para la red del eje** (27-oct): ciclo común por avenida, onda verde según el perfil y ciclo real ajustado al objetivo (`docs/decisiones/08`). Provisional: con la demanda sintética los ciclos quedan en el mínimo (40–49 s); se regenera por perfil (`build_webster.py --profile`).
 7. ✅ **Baselines completos** (5-nov): 4 perfiles × 4 controladores × 10 réplicas × 1 h, más IPPO, sobre demanda sintética (§6.6). Se repite cuando la demanda esté validada.
 8. ✅ **Primer IPPO en red real** (5-nov, perfil punta tarde): supera a tiempo fijo, de modo que la regla de corte del 22-nov queda cumplida de forma provisional, sujeta a repetirlo con demanda validada (§6.6).
-8b. ✅ **Ajustar los baselines** (5-nov): Max-Pressure y Webster, solo con demandas de entrenamiento (`scripts/ajustar_baselines.py`).
-8c. ✅ **Visualización e informe de la comparativa** (7-nov): diagramas espacio-tiempo de colas (`scripts/medir_colas_eje.py`), videos cuadro a cuadro de la simulación (`scripts/video_comparativo.py`, en `tsc-thesis/results/video/`) e informe Word `docs/informe/informe-comparativa-controladores-2026-11-07.docx`, que se regenera con `docs/informe/generador/`.
+8b. ✅ **Ajustar los baselines** (5-nov): Max-Pressure y Webster, solo con demandas de entrenamiento (`scripts/controladores/ajustar_baselines.py`).
+8c. ✅ **Visualización e informe de la comparativa** (7-nov): diagramas espacio-tiempo de colas (`scripts/analisis/medir_colas_eje.py`), videos cuadro a cuadro de la simulación (`scripts/analisis/video_comparativo.py`, en `simulacion/experimentos/results/video/`) e informe Word `docs/informe/informe-comparativa-controladores-2026-11-07.docx`, que se regenera con `docs/informe/generador/`.
 9. **Validación de demanda** con tiempos típicos por franja y, si llegan, datos de UOCT o DTPM.
 10. **Completar `requirements.txt`** y crear un entorno virtual.
 

@@ -9,7 +9,7 @@ simulación quedaba trabada: en punta tarde quedaban ~24.000 vehículos dentro d
 cumplirse la hora y ~6.000 teletransportes (con espera de 300 s). Antes de seguir entrenando
 había que saber si eso era la ciudad o un defecto del escenario.
 
-## 2. Diagnóstico de bloqueos (`scripts/puntos_bloqueo.py`)
+## 2. Diagnóstico de bloqueos (`scripts/red/puntos_bloqueo.py`)
 
 Simula una hora con planes fijos, teletransporta a los 300 s de detención y agrupa los
 teletransportes por cruce y causa (`jam` = cola, `yield` = esperando ceder el paso,
@@ -30,7 +30,7 @@ en semáforos y la mitad en cruces de prioridad, y los peores están en las call
 (José Miguel Claro, Bilbao, Vicuña Mackenna). Es decir, el problema principal no era la
 geometría sino **demanda y velocidades**, que es lo que mostró TomTom.
 
-## 3. Captura TomTom (`scripts/tomtom_muestreo.py`)
+## 3. Captura TomTom (`scripts/tomtom/tomtom_muestreo.py`)
 
 * 120 puntos fijos sobre arcos de la red (`data/tomtom/puntos_las_condes_providencia.json`):
   muestra estratificada dentro de las dos comunas — 48 troncales/primarias, 42 secundarias,
@@ -67,7 +67,7 @@ de `maxspeed` en OSM y se respetan; en autopistas se acota a 100 km/h. Resultado
 ## 5. Hallazgo 2: velocidad deseada y demanda
 
 Con la red corregida se regeneró la demanda (rutas nuevas) a tres escalas y se comparó cada
-una con la captura (`scripts/comparar_tomtom.py`: misma réplica de punta tarde, planes fijos,
+una con la captura (`scripts/tomtom/comparar_tomtom.py`: misma réplica de punta tarde, planes fijos,
 sin teletransporte como en el arnés, medición entre 900 s y 3.600 s; v_sim = velocidad media
 del arco ponderada por tiempo, que incluye la espera en cola igual que TomTom).
 
@@ -412,9 +412,9 @@ Cambios de código que lo permiten:
 
 PC: Intel i3-12100F (4 núcleos, 8 hilos), 32 GB, GeForce GTX 1650 de 4 GB.
 
-**GPU: no conviene.** `scripts/medir_actualizacion_ppo.py` cronometra una actualización de PPO
+**GPU: no conviene.** `scripts/agente/medir_actualizacion_ppo.py` cronometra una actualización de PPO
 (lote de 256 × agentes, minilotes de 256, 10 épocas, MLP 64-64), en un entorno virtual
-`tsc-thesis/.venv` con torch 2.8 + CUDA 12.6 (el del sistema es solo CPU y no se tocó):
+`simulacion/experimentos/.venv` con torch 2.8 + CUDA 12.6 (el del sistema es solo CPU y no se tocó):
 
 | Agentes | Algoritmo | CPU (1 hilo) | GPU GTX 1650 |
 |---:|---|---:|---:|
@@ -435,7 +435,7 @@ entrenaron los modelos v2. Se descarta.
 solo 35 s en SUMO. Cambios:
 
 * `SubsetSumoParallelEnv` (`rl_env.py`): entorno paralelo nativo con la misma semántica.
-  `scripts/verificar_entorno_paralelo.py` da **18 de 18 métricas idénticas**, y una iteración de
+  `scripts/agente/verificar_entorno_paralelo.py` da **18 de 18 métricas idénticas**, y una iteración de
   entrenamiento deja **los mismos parámetros** (diferencia máxima 0,0). `TSC_ENV_AEC=1` vuelve
   a la cadena original.
 * La evaluación ya no calcula la recompensa (`reward="nula"`), que la política no usa.
@@ -492,7 +492,7 @@ la hora. La demanda de la mañana no es creíble y no se puede validar.
 * **Tesis.** Las conclusiones de H1, H3 y robustez se sacan de valle y punta tarde. La tabla
   de líneas base de punta mañana (sección 7) queda como corrida exploratoria, fuera de las
   conclusiones.
-* **App.** En la tabla de tiempos del área (`backend/datos/tiempos_area.json`) la franja
+* **App.** En la tabla de tiempos del área (`backend/via-api/datos/tiempos_area.json`) la franja
   `punta_manana` repite las velocidades de `punta_tarde` (`exportar_tiempos_app.py
   --manana-como-tarde`); la franja lleva una `nota` que lo dice.
 * **Limitación.** Se reutiliza el *nivel* de congestión, no la *dirección*: en la mañana el
@@ -504,9 +504,9 @@ la hora. La demanda de la mañana no es creíble y no se puede validar.
 ### Captura TomTom de punta mañana (martes 1-dic-2026)
 
 Después de la entrega se capturó igual la mañana, para respaldar la decisión con datos. Cuatro
-capturas con `scripts/tomtom_muestreo.py` sobre los mismos 120 puntos de la tarde y el valle, a
-las 07:10, 07:40, 08:10 y 08:40, lanzadas con `scripts/captura_tomtom_franja.ps1` (capturas a
-horas fijas, mantiene el PC despierto) y resumidas con `scripts/resumen_tomtom_franjas.py`. Todas
+capturas con `scripts/tomtom/tomtom_muestreo.py` sobre los mismos 120 puntos de la tarde y el valle, a
+las 07:10, 07:40, 08:10 y 08:40, lanzadas con `scripts/tomtom/captura_tomtom_franja.ps1` (capturas a
+horas fijas, mantiene el PC despierto) y resumidas con `scripts/tomtom/resumen_tomtom_franjas.py`. Todas
 con 120/120 respuestas y confianza de 0,96 a 0,98. Las capturas crudas quedan en
 `data/tomtom/las_condes_providencia/` y no se versionan (condiciones de TomTom).
 
@@ -531,7 +531,7 @@ con 120/120 respuestas y confianza de 0,96 a 0,98. Las capturas crudas quedan en
   un patrón espacial distinto.
 * Es un solo día por franja (miércoles 18-nov la tarde, martes 1-dic la mañana).
 
-**Simulación vs captura de la mañana** (`scripts/comparar_tomtom.py`, misma configuración que la
+**Simulación vs captura de la mañana** (`scripts/tomtom/comparar_tomtom.py`, misma configuración que la
 validación de la tarde: red depurada, réplica s00, escala 0,18, speedFactor 0,7, planes fijos,
 medición entre 900 y 3.600 s; la demanda EOD de la mañana tiene 47.971 vehículos frente a 35.218
 de la tarde):
@@ -554,7 +554,7 @@ vehículos similar al de la tarde) y repetir la comparación.
 
 ## 10. Cobertura de Las Condes y Providencia (24-nov)
 
-Chequeo por comuna con `scripts/verificar_cobertura_comunas.py` (→ `results/cobertura_comunas.json`;
+Chequeo por comuna con `scripts/red/verificar_cobertura_comunas.py` (→ `results/cobertura_comunas.json`;
 cada elemento se asigna a la comuna donde cae su punto medio, con los polígonos de `comunas.geojson`):
 
 | Capa | Las Condes | Providencia |
@@ -589,7 +589,7 @@ Lectura:
 * **La tabla de la app** tiene velocidad en el 90–92 % de la red principal de ambas comunas.
   Las calles locales con poco tráfico (menos de 30 vehículos-muestra en tres horas simuladas)
   quedan sin dato y el backend las estima con el índice de congestión de la franja.
-* **Servicio de simulación** (`simulacion/run.py`): el escenario por defecto pasa a ser el
+* **Servicio de simulación** (`simulacion/servicio/run.py`): el escenario por defecto pasa a ser el
   área (594 semáforos, demanda y plan Webster de punta tarde; `--perfil eod_valle` para valle),
   con 3 recorridos de demostración desde Av. Providencia con Manuel Montt hasta Apoquindo con
   Tomás Moro (7,2 km, 34 semáforos), Padre Hurtado con Av. Las Condes (9,9 km, por Costanera
@@ -604,14 +604,14 @@ Lectura:
 
 | Archivo | Qué es |
 |---|---|
-| `scripts/puntos_bloqueo.py` | Bloqueos por cruce y causa en una hora simulada |
-| `scripts/depurar_red_area.py` | Depuración reproducible de la red (pasos 1, 1b, 2, 3, 4) |
-| `scripts/tomtom_muestreo.py` | Captura TomTom en los 120 puntos fijos |
-| `scripts/comparar_tomtom.py` | SUMO vs TomTom en los mismos arcos (métricas y figura) |
-| `scripts/build_demand_area.py --carpeta --speed-factor` | Demanda a otra carpeta (calibración) y con velocidad deseada |
-| `scripts/resumen_validacion.py` | Tabla agregada de las comparaciones (`results/validacion/`) |
-| `scripts/verificar_cobertura_comunas.py` | Cobertura por comuna: red, semáforos, demanda y tabla de la app (sección 10) |
-| `scripts/exportar_tiempos_app.py --manana-como-tarde` | Tabla de tiempos de la app; la punta mañana repite la tarde (sección 9) |
+| `scripts/red/puntos_bloqueo.py` | Bloqueos por cruce y causa en una hora simulada |
+| `scripts/red/depurar_red_area.py` | Depuración reproducible de la red (pasos 1, 1b, 2, 3, 4) |
+| `scripts/tomtom/tomtom_muestreo.py` | Captura TomTom en los 120 puntos fijos |
+| `scripts/tomtom/comparar_tomtom.py` | SUMO vs TomTom en los mismos arcos (métricas y figura) |
+| `scripts/demanda/build_demand_area.py --carpeta --speed-factor` | Demanda a otra carpeta (calibración) y con velocidad deseada |
+| `scripts/analisis/resumen_validacion.py` | Tabla agregada de las comparaciones (`results/validacion/`) |
+| `scripts/red/verificar_cobertura_comunas.py` | Cobertura por comuna: red, semáforos, demanda y tabla de la app (sección 10) |
+| `scripts/app/exportar_tiempos_app.py --manana-como-tarde` | Tabla de tiempos de la app; la punta mañana repite la tarde (sección 9) |
 | `scenarios/las_condes_providencia/depuracion.json` | Informe de la depuración |
 | `data/tomtom/puntos_las_condes_providencia.json` | Los 120 puntos de la muestra |
 | `results/validacion/` | Métricas agregadas y figuras de cada comparación |

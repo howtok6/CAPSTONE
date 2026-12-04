@@ -29,7 +29,7 @@ java -jar plantuml.jar -tpng -charset UTF-8 docs/uml/*.puml
 
 ## 1. Frontera del sistema
 
-El sistema es la **plataforma experimental** (`tsc-thesis/`): el escenario de
+El sistema es la **plataforma experimental** (`simulacion/experimentos/`): el escenario de
 simulación, los controladores, el entorno de aprendizaje y el arnés de medición y
 análisis. Quedan **fuera** de la frontera el simulador SUMO, OpenStreetMap y las
 instituciones que entregan datos de movilidad: el sistema los usa, pero no los

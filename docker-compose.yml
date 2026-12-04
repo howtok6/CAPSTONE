@@ -6,7 +6,7 @@ services:
   simulacion:
     build:
       context: .
-      dockerfile: simulacion/Dockerfile
+      dockerfile: simulacion/servicio/Dockerfile
     environment:
       TSC_VELOCIDAD: "1"          # 1 = tiempo real
       TSC_CALENTAMIENTO: "300"
@@ -22,7 +22,7 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: ./backend/via-api
     environment:
       VIA_DIRECCION: ":8080"
       VIA_SIMULACION_URL: "http://simulacion:8000"

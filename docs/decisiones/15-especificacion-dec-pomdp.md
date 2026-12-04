@@ -1,7 +1,7 @@
 # 15 · Especificación formal del problema como Dec-POMDP (OE3)
 
 Fecha: 23-nov-2026 · Escenario Las Condes + Providencia · Código: `src/tsc/rl_env.py`,
-`src/tsc/observations.py`, `src/tsc/mappo.py`, `scripts/train_rl.py`
+`src/tsc/observations.py`, `src/tsc/mappo.py`, `scripts/agente/train_rl.py`
 
 El control de los semáforos del área se modela como un proceso de decisión de Markov
 descentralizado y parcialmente observable (Dec-POMDP, Bernstein et al., 2002):

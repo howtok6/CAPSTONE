@@ -11,7 +11,7 @@ validación del profesor guía. Reemplaza, sin borrarla, la demanda aleatoria de
 | Sentido | Uno solo por perfil en todo el eje | Distinto por tramo, el que resulta de la encuesta |
 | Nivel | Período de `randomTrips` elegido a mano | Flujo máximo de punta mañana del censo vehicular (4 600 veh/h) |
 | Perfiles | `valle`, `punta_manana`, `punta_tarde`, `sobresaturado` | Los mismos con prefijo `eod_` |
-| Script | `scripts/build_demand_profiles.py` | `scripts/build_demand_eod.py` |
+| Script | `scripts/demanda/build_demand_profiles.py` | `scripts/demanda/build_demand_eod.py` |
 
 Los resultados con demanda sintética (`results/eje_comunal_<perfil>_baselines.json`) no se tocan; los nuevos quedan en
 `results/eje_comunal_eod_<perfil>_baselines.json`.
@@ -19,7 +19,7 @@ Los resultados con demanda sintética (`results/eje_comunal_<perfil>_baselines.j
 ## Datos
 
 Microdatos de la Encuesta Origen Destino de Santiago 2012 (SECTRA): `viajes.csv`, `personas.csv` y
-`ViajesDifusion.csv` en `tsc-thesis/data/eod2012/` (fuera de git, ~25 MB). Se descargaron de la copia pública
+`ViajesDifusion.csv` en `simulacion/experimentos/data/eod2012/` (fuera de git, ~25 MB). Se descargaron de la copia pública
 `github.com/zorzalerrante/aves` (commit `a63dc02`), carpeta `data/external/EOD_STGO`. El factor de expansión es el
 del viaje por el de la persona, día laboral normal; con él el total da 18 461 134 viajes, la cifra oficial.
 
@@ -106,9 +106,9 @@ el eje en punta tarde), que es una sola medición y no es fuente de calibración
 ## Cómo se reproduce
 
 ```
-python scripts/build_demand_eod.py --scenario scenarios/eje_comunal --solo-calibrar --probar
-python scripts/build_demand_eod.py --scenario scenarios/eje_comunal --train-replicas 10 --eval-replicas 10
-python scripts/tanda_eod.py --pasos 2000000 --replicas 10
+python scripts/demanda/build_demand_eod.py --scenario scenarios/eje_comunal --solo-calibrar --probar
+python scripts/demanda/build_demand_eod.py --scenario scenarios/eje_comunal --train-replicas 10 --eval-replicas 10
+python scripts/tandas/tanda_eod.py --pasos 2000000 --replicas 10
 ```
 
 La calibración queda en `scenarios/eje_comunal/demand/eod_calibracion.json`. `tanda_eod.py` entrena tres agentes
@@ -127,7 +127,7 @@ corre las líneas base y evalúa todo con 10 réplicas por perfil. Avance en `lo
 Tres agentes IPPO (observación por fase, recompensa `wait`, 2 M de muestras): dos entrenados solo con
 `eod_punta_tarde` (semillas 0 y 1) y uno con `eod_mixto` (los cuatro perfiles rotando, semilla 0). Evaluación con 10
 demandas por perfil no vistas al entrenar, pareadas entre controladores, 1 h simulada. La tanda corrió de 01:33 a
-07:06; la tabla se regenera con `python scripts/resumen_tanda_eod.py`.
+07:06; la tabla se regenera con `python scripts/analisis/resumen_tanda_eod.py`.
 
 Demora media por vehículo incluyendo a los que no terminan (s, ± IC 95 %):
 

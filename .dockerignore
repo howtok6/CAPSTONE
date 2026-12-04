@@ -1,12 +1,12 @@
 # Contexto de la imagen de simulación (raíz del repo): solo lo necesario.
 *
-!simulacion/
-!tsc-thesis/src/
-!tsc-thesis/scenarios/eje_comunal/
-!tsc-thesis/scenarios/las_condes_providencia/net.net.xml
-!tsc-thesis/scenarios/las_condes_providencia/webster_plan_eod_valle.json
-!tsc-thesis/scenarios/las_condes_providencia/webster_plan_eod_punta_tarde.json
-!tsc-thesis/scenarios/las_condes_providencia/demand/routes_eod_valle.rou.xml
-!tsc-thesis/scenarios/las_condes_providencia/demand/routes_eod_punta_tarde.rou.xml
+!simulacion/servicio/
+!simulacion/experimentos/src/
+!simulacion/experimentos/scenarios/eje_comunal/
+!simulacion/experimentos/scenarios/las_condes_providencia/net.net.xml
+!simulacion/experimentos/scenarios/las_condes_providencia/webster_plan_eod_valle.json
+!simulacion/experimentos/scenarios/las_condes_providencia/webster_plan_eod_punta_tarde.json
+!simulacion/experimentos/scenarios/las_condes_providencia/demand/routes_eod_valle.rou.xml
+!simulacion/experimentos/scenarios/las_condes_providencia/demand/routes_eod_punta_tarde.rou.xml
 **/__pycache__/
 **/.pytest_cache/

@@ -11,7 +11,7 @@ const {
 } = require("docx");
 
 const RAIZ = path.resolve(__dirname, "..", "..", "..");
-const RES = path.join(RAIZ, "tsc-thesis", "results");
+const RES = path.join(RAIZ, "simulacion", "experimentos", "results");
 const FIG = path.join(RAIZ, "docs", "informe", "figuras", "comparativa");
 const SALIDA = path.join(RAIZ, "docs", "informe", "informe-comparativa-controladores-2026-11-07.docx");
 
@@ -158,7 +158,7 @@ const cuerpo = [
   P("La Figura 4 muestra la misma conclusión a nivel de red. Con tiempo fijo los detenidos crecen durante toda la hora, señal de que la red no logra despachar la demanda. Con los adaptativos se estabilizan, salvo Webster y Max-Pressure en sobresaturado, que siguen creciendo."),
 
   H2("3.3 Visualización de la simulación"),
-  P("Para mostrar la diferencia de forma directa se generaron videos de la ejecución real, cuadro a cuadro: cada vehículo en su posición y con su velocidad, y cada semáforo con su color. Los videos están en tsc-thesis/results/video/."),
+  P("Para mostrar la diferencia de forma directa se generaron videos de la ejecución real, cuadro a cuadro: cada vehículo en su posición y con su velocidad, y cada semáforo con su color. Los videos están en simulacion/experimentos/results/video/."),
   figura("fig5_video_apoquindo.png", 600),
   leyenda("Figura 5. Cuadro del minuto 30 en el tramo de Apoquindo oriente, punta tarde. Rojo = vehículo detenido; los círculos son los semáforos con su color. Con tiempo fijo hay 744 vehículos detenidos en la red; con IPPO, 52."),
   figura("fig6_video_eje_completo.png", 440),
@@ -186,17 +186,17 @@ const cuerpo = [
   viñeta("Aumentar a 20 réplicas en la evaluación final si el tiempo de cómputo lo permite."),
 
   H1("Anexo. Reproducibilidad"),
-  P("Todos los resultados se regeneran desde el repositorio (tsc-thesis/). Las demandas de entrenamiento y evaluación y los modelos entrenados no se versionan: se regeneran con los comandos siguientes."),
+  P("Todos los resultados se regeneran desde el repositorio (simulacion/experimentos/). Las demandas de entrenamiento y evaluación y los modelos entrenados no se versionan: se regeneran con los comandos siguientes."),
   ...[
-    "python scripts/build_demand_profiles.py --scenario scenarios/eje_comunal --train-replicas 10 --eval-replicas 10",
+    "python scripts/demanda/build_demand_profiles.py --scenario scenarios/eje_comunal --train-replicas 10 --eval-replicas 10",
     ".\\scripts\\lanzar_entrenamiento.ps1 -Corridas \"fase:0\",\"fase:1\" -Pasos 2000000",
-    "python scripts/ajustar_baselines.py --scenario scenarios/eje_comunal --profile punta_tarde --flujos voraz",
-    "python scripts/build_webster.py --scenario scenarios/eje_comunal --profile <perfil>",
-    "python scripts/run_baselines.py --scenario scenarios/eje_comunal --profile <perfil> --seeds 10",
-    "python scripts/eval_rl.py --scenario scenarios/eje_comunal --profile <perfil> --seeds 10 --model <modelo.zip>",
-    "python scripts/verificar_paridad.py --scenario scenarios/eje_comunal --profile punta_tarde",
-    "python scripts/medir_colas_eje.py --scenario scenarios/eje_comunal --profile <perfil> --controller <ctrl> --out <json>",
-    "python scripts/video_comparativo.py --scenario scenarios/eje_comunal --profile punta_tarde --controllers fixed,ppo ...",
+    "python scripts/controladores/ajustar_baselines.py --scenario scenarios/eje_comunal --profile punta_tarde --flujos voraz",
+    "python scripts/controladores/build_webster.py --scenario scenarios/eje_comunal --profile <perfil>",
+    "python scripts/controladores/run_baselines.py --scenario scenarios/eje_comunal --profile <perfil> --seeds 10",
+    "python scripts/agente/eval_rl.py --scenario scenarios/eje_comunal --profile <perfil> --seeds 10 --model <modelo.zip>",
+    "python scripts/agente/verificar_paridad.py --scenario scenarios/eje_comunal --profile punta_tarde",
+    "python scripts/analisis/medir_colas_eje.py --scenario scenarios/eje_comunal --profile <perfil> --controller <ctrl> --out <json>",
+    "python scripts/analisis/video_comparativo.py --scenario scenarios/eje_comunal --profile punta_tarde --controllers fixed,ppo ...",
   ].map(c => new Paragraph({ spacing: { after: 40 }, indent: { left: 360 }, children: [t(c, { font: "Consolas", size: 16 })] })),
   P(["Decisiones registradas: ", t("docs/decisiones/08-decision-tiempos-semaforicos.md", { italics: true }), " y ", t("docs/decisiones/11-decision-agente.md", { italics: true }), ". Estado del proyecto: ", t("ESTADO_DEL_PROYECTO.md", { italics: true }), ", sección 6.6."], { spacing: { before: 160, after: 120 } }),
 ];

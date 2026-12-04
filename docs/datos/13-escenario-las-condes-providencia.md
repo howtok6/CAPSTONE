@@ -6,7 +6,7 @@ queda como estudio piloto ya terminado.
 
 ## 1. Semáforos: inventario UOCT 2023
 
-`tsc-thesis/scripts/importar_uoct.py` descarga y lee el «Listado de intersecciones
+`simulacion/experimentos/scripts/red/importar_uoct.py` descarga y lee el «Listado de intersecciones
 conectadas a Sistema de Control / Región Metropolitana», rev. 15-mayo-2023
 (transporteinforma.cl, SHA-256 `f8a7ebc0…f4a1d`).
 
@@ -17,11 +17,11 @@ conectadas a Sistema de Control / Región Metropolitana», rev. 15-mayo-2023
   código duplicado). No se corrige nada a mano.
 - No trae fases, ciclos ni estado operativo: solo ubicación y código.
 
-Salida: `tsc-thesis/data/uoct/semaforos_uoct_rm_2023.{geojson,csv}`. El PDF queda fuera de git.
+Salida: `simulacion/experimentos/data/uoct/semaforos_uoct_rm_2023.{geojson,csv}`. El PDF queda fuera de git.
 
 ## 2. Red SUMO
 
-`tsc-thesis/scripts/build_comunas.py`:
+`simulacion/experimentos/scripts/red/build_comunas.py`:
 
 1. polígonos comunales (Nominatim; relaciones OSM 162991 y 162983);
 2. área = comunas + 400 m, recortada al oriente en −70,488 (cordillera sin semáforos): 82,8 km²;
@@ -39,17 +39,17 @@ Salida: `tsc-thesis/data/uoct/semaforos_uoct_rm_2023.{geojson,csv}`. El PDF qued
 | No controlables (una fase verde) | 36 |
 | Arcos < 25 m entre dos semáforos | 40 |
 
-`scripts/listar_tls_area.py` deja en `tls_eje.json` los semáforos que controlan
+`scripts/red/listar_tls_area.py` deja en `tls_eje.json` los semáforos que controlan
 los agentes: 480 (código UOCT y 2 a 4 fases verdes). La observación por fase admite
 hasta 4 fases; un cruce con 5 queda en tiempo fijo junto con los 27 UOCT de una
 fase y los 95 sin código.
 
-Costo medido (`scripts/medir_costo_red.py`, i3-12100F): una hora con 10 000 veh/h
+Costo medido (`scripts/red/medir_costo_red.py`, i3-12100F): una hora con 10 000 veh/h
 aleatorios tarda 153 s; observar los 603 semáforos con libsumo agrega solo 4 s.
 
 ## 3. Demanda EOD por área
 
-`tsc-thesis/scripts/build_demand_area.py`. Cada viaje en auto de la EOD 2012 se
+`simulacion/experimentos/scripts/demanda/build_demand_area.py`. Cada viaje en auto de la EOD 2012 se
 clasifica respecto del área: **interno**, **sale**, **entra** o **paso** (la recta
 origen-destino cruza ≥ 1 km). Extremos internos: arco cercano al punto de la
 encuesta. Extremos externos: entrada o salida del borde cercana al punto donde la
@@ -74,13 +74,13 @@ umbral de 300 s, ~37 min de cómputo por hora simulada). Valle: 4 %, ~10 min.
 
 ## 4. Tanda del 18-nov
 
-`tsc-thesis/scripts/tanda_area.py` (00:34–04:43, sin fallas):
+`simulacion/experimentos/scripts/tandas/tanda_area.py` (00:34–04:43, sin fallas):
 
 - Webster por perfil (calibrado con el voraz), tiempo fijo, voraz y Max-Pressure.
 - Dos IPPO (semillas 0 y 1), obs por fase, recompensa de espera, 3,07 M muestras
   cada uno, entrenados con el conjunto mixto valle + punta tarde (3 réplicas de cada uno).
 - Evaluación con 3 réplicas en valle y punta tarde y 1 corrida en punta mañana.
-- `scripts/resumen_area.py`: `results/las_condes_providencia_resumen.{md,json}` y
+- `scripts/analisis/resumen_area.py`: `results/las_condes_providencia_resumen.{md,json}` y
   `results/figuras_las_condes_providencia/`.
 
 Demora media por vehículo incluyendo los que no terminan (s), media ± IC 95 %:
@@ -121,14 +121,14 @@ Lectura:
 ## 6. Reproducir
 
 ```
-cd tsc-thesis
-python scripts/importar_uoct.py --out data/uoct
-python scripts/build_comunas.py --comunas "Las Condes,Providencia" --out scenarios/las_condes_providencia \
+cd simulacion/experimentos
+python scripts/red/importar_uoct.py --out data/uoct
+python scripts/red/build_comunas.py --comunas "Las Condes,Providencia" --out scenarios/las_condes_providencia \
     --uoct data/uoct/semaforos_uoct_rm_2023.geojson --etiquetas-uoct "LAS CONDES,PROVIDENCIA,VITACURA/LAS CONDES"
-python scripts/listar_tls_area.py --scenario scenarios/las_condes_providencia
-python scripts/build_demand_area.py --profiles eod_valle,eod_punta_tarde --train-replicas 3 --eval-replicas 3
-python scripts/build_demand_area.py --profiles eod_punta_manana,eod_sobresaturado
-python scripts/tanda_area.py
+python scripts/red/listar_tls_area.py --scenario scenarios/las_condes_providencia
+python scripts/demanda/build_demand_area.py --profiles eod_valle,eod_punta_tarde --train-replicas 3 --eval-replicas 3
+python scripts/demanda/build_demand_area.py --profiles eod_punta_manana,eod_sobresaturado
+python scripts/tandas/tanda_area.py
 ```
 
 Fuera de git (se regeneran): descargas OSM, `net_base.net.xml`, rutas y réplicas,

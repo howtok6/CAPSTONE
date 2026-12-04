@@ -23,17 +23,17 @@ Importancia: ★★★ esencial · ★★ referencia de trabajo · ★ consulta 
 | Archivo | Qué es | Importancia |
 |---|---|---|
 | `arquitectura.md` | App, backend Go y simulación: responsabilidades, decisiones del 4-nov y cómo levantarlos. | ★★★ |
-| `../backend/README.md` | Contrato de la API `/v1` que consume la app. | ★★ |
-| `../simulacion/README.md` | Servicio de simulación: el proveedor de tráfico del entorno de pruebas. | ★★ |
+| `../backend/via-api/README.md` | Contrato de la API `/v1` que consume la app. | ★★ |
+| `../simulacion/servicio/README.md` | Servicio de simulación: el proveedor de tráfico del entorno de pruebas. | ★★ |
 
 ## Integración con la app móvil — `integracion-app/`
 
 | Archivo | Qué es | Importancia |
 |---|---|---|
 | `integracion-app/avance-2026-11-03.md` | Etapa 1: API de simulación en vivo, panel «Próximo semáforo» de la app, verificación y hallazgo de conectividad de la red. | ★★ |
-| `integracion-app/endpoints.md` | Lista de endpoints que usa la app, con ejemplos ejecutables, respuestas esperadas y columna para anotar resultados. Script de humo en `backend/pruebas/`. | ★★ |
+| `integracion-app/endpoints.md` | Lista de endpoints que usa la app, con ejemplos ejecutables, respuestas esperadas y columna para anotar resultados. Script de humo en `backend/via-api/pruebas/`. | ★★ |
 | `integracion-app/simular-recorrido-y-ajustes.md` | Simular recorridos A → B y ajustes de simulación (velocidad y horario) para la demo: qué se hizo, decisiones, limitaciones y cómo correrlo en Mac (24 y 25-nov). | ★★ |
-| `integracion-app/levantar-en-otro-pc.md` | Levantar backend, simulación y la app «Vía» web en un PC nuevo: requisitos, clonar, `docker compose`, `demo-web.ps1`, red local, celular y problemas comunes (2-dic). | ★★★ |
+| `integracion-app/levantar-en-otro-pc.md` | Levantar backend, simulación y la app «Vía» web en un PC nuevo: requisitos, clonar, `docker compose`, `scripts/demo-web.ps1`, red local, celular y problemas comunes (2-dic). | ★★★ |
 
 ## Decisiones registradas — `decisiones/`
 
@@ -78,4 +78,4 @@ La hoja de ruta vigente, con criterio de término por paso, está en la sección
 
 ## El código
 
-Está en `../tsc-thesis/`. Su `README.md` explica cómo correr todo.
+Está en `../simulacion/experimentos/`. Su `README.md` explica cómo correr todo.

@@ -56,7 +56,7 @@ sigue vigente: https://claude.ai/code/artifact/1db8e56b-b387-4bf7-9cb1-5a1bb9c27
 - README con sección «Windows nativo o WSL2».
 - Archivos actualizados directamente en
   `C:\Users\Gabriel\Desktop\TESIS\tsc-thesis`: `requirements.txt`,
-  `scripts/train_rl.py`, `README.md`.
+  `scripts/agente/train_rl.py`, `README.md`.
 
 ## Pendiente de medir
 

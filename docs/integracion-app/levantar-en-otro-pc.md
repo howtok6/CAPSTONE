@@ -9,9 +9,9 @@ PowerShell (y sirviendo `build/web` con `python3 -m http.server 8090`).
 
 | Pieza | Dónde está | Cómo corre | Puerto |
 |---|---|---|---|
-| Simulación (SUMO, escenario Las Condes + Providencia, Webster) | rama `escenario-las-condes-providencia`, `simulacion/` | Docker | interno (8000) |
-| Backend Go (rutas, semáforos, búsqueda) | misma rama, `backend/` | Docker | 8080 |
-| App «Vía» web (Flutter) | rama `dev-benja`, `frontend/` | `demo-web.ps1` | 8090 |
+| Simulación (SUMO, escenario Las Condes + Providencia, Webster) | rama `escenario-las-condes-providencia`, `simulacion/servicio/` | Docker | interno (8000) |
+| Backend Go (rutas, semáforos, búsqueda) | misma rama, `backend/via-api/` | Docker | 8080 |
+| App «Vía» web (Flutter) | misma rama, `frontend/` | `scripts/demo-web.ps1` | 8090 |
 
 La app solo habla con el backend; el backend consulta la simulación por la red interna de Docker y usa
 servicios públicos de internet (OSRM para rutas y Nominatim para buscar lugares). Las teselas del mapa
@@ -32,13 +32,12 @@ Docker Desktop debe estar abierto antes de seguir.
 
 ## 2. Clonar
 
-La app va en una subcarpeta `CAPSTONE-dev-benja` dentro de `TESIS` (es otra rama del mismo repositorio;
-`.gitignore` la excluye). `demo-web.ps1` la busca ahí.
+Desde el 3-dic-2026 la app viene en el mismo repositorio, en `frontend/` (antes había que clonar aparte la
+rama `dev-benja`). `scripts/demo-web.ps1` la busca ahí.
 
 ```powershell
 git clone -b escenario-las-condes-providencia https://github.com/howtok6/CAPSTONE.git TESIS
 cd TESIS
-git clone -b dev-benja https://github.com/howtok6/CAPSTONE.git CAPSTONE-dev-benja
 ```
 
 La red del área (`net.net.xml`, ~34 MB) y la demanda de valle y punta tarde vienen en git; no hay que
@@ -71,17 +70,17 @@ SUMO 1.27.1). **No usar a la vez que Docker en el puerto 8080:** antes, `docker 
 
 ```powershell
 # Solo la primera vez, en TESIS:
-pip install -r simulacion\requirements.txt
+pip install -r simulacion\servicio\requirements.txt
 ```
 
 | Terminal | En | Comando | Queda en |
 |---|---|---|---|
 | 1 · simulación | `TESIS\simulacion` | `python run.py` | `127.0.0.1:8000` (calienta unos segundos) |
 | 2 · backend | `TESIS\backend` | `go run ./cmd/via-backend` | `:8080` |
-| 3 · app | `TESIS` | `powershell -ExecutionPolicy Bypass -File .\demo-web.ps1` | http://localhost:8090 |
+| 3 · app | `TESIS` | `powershell -ExecutionPolicy Bypass -File .\scripts\demo-web.ps1` | http://localhost:8090 |
 
 En la terminal 3, para desarrollo con recarga en caliente:
-`cd CAPSTONE-dev-benja\frontend; flutter run -d chrome --dart-define=API_URL=http://127.0.0.1:8080`.
+`cd frontend; flutter run -d chrome --dart-define=API_URL=http://127.0.0.1:8080`.
 `python run.py --perfil eod_valle --velocidad 3` arranca en otros ajustes (también se cambian desde la app).
 Verificado el 2-dic-2026: `/v1/salud` respondió `ok` con `las_condes_providencia` y Webster, y `POST /v1/rutas`
 devolvió 3 alternativas.
@@ -91,30 +90,30 @@ devolvió 3 alternativas.
 En la carpeta `TESIS`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\demo-web.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\demo-web.ps1
 ```
 
 El script:
 1. compila la app con `flutter build web --release --dart-define=API_URL=http://127.0.0.1:8080` (≈ 1 min
    la primera vez; baja las dependencias solo);
 2. revisa que el backend responda;
-3. sirve `CAPSTONE-dev-benja\frontend\build\web` en http://localhost:8090 y abre el navegador.
+3. sirve `frontend\build\web` en http://localhost:8090 y abre el navegador.
 
 La ventana de PowerShell queda sirviendo la app: cerrarla (o Ctrl+C) la detiene. Las siguientes veces,
-`.\demo-web.ps1 -SinCompilar` la sirve sin volver a compilar.
+`.\scripts\demo-web.ps1 -SinCompilar` la sirve sin volver a compilar.
 
 | Opción | Por defecto | Para qué |
 |---|---|---|
 | `-Api` | `http://127.0.0.1:8080` | URL del backend que queda fija en la app al compilar |
 | `-Puerto` | `8090` | Puerto donde se sirve la app |
 | `-Escucha` | `127.0.0.1` | `0.0.0.0` para que la vean otros equipos de la red |
-| `-App` | `.\CAPSTONE-dev-benja\frontend` | Carpeta de la app si se clonó en otro lado |
+| `-App` | `.\frontend` | Carpeta de la app si se clonó en otro lado |
 | `-SinCompilar` | — | Sirve la última compilación |
 
 Sin el script (modo desarrollo, con recarga en caliente):
 
 ```powershell
-cd CAPSTONE-dev-benja\frontend
+cd frontend
 flutter pub get
 flutter run -d chrome --dart-define=API_URL=http://127.0.0.1:8080
 ```
@@ -136,7 +135,7 @@ tiene que ser la IP del PC, no `127.0.0.1`:
 
 ```powershell
 ipconfig                         # anotar la IPv4 del PC, p. ej. 192.168.1.50
-powershell -ExecutionPolicy Bypass -File .\demo-web.ps1 -Api http://192.168.1.50:8080 -Escucha 0.0.0.0
+powershell -ExecutionPolicy Bypass -File .\scripts\demo-web.ps1 -Api http://192.168.1.50:8080 -Escucha 0.0.0.0
 ```
 
 Abrir `http://192.168.1.50:8090` desde el otro equipo. Windows pedirá permitir Python en el firewall; si no
@@ -148,19 +147,19 @@ la ubicación por `http`, así que las rutas parten de Plaza de Armas.
 Con el celular en la misma red Wi‑Fi:
 
 ```powershell
-cd CAPSTONE-dev-benja\frontend
+cd frontend
 flutter build apk --release --dart-define=API_URL=http://192.168.1.50:8080
 adb install -r build\app\outputs\flutter-apk\app-release.apk
 ```
 
 Para usarlo por internet (sin compartir red), exponer el backend con un túnel de ngrok, con una cuenta propia y
-un dominio fijo, y compilar con `API_URL=https://<dominio>`. `demo-remota.ps1` lo hace todo (Docker, espera a la
+un dominio fijo, y compilar con `API_URL=https://<dominio>`. `scripts/demo-remota.ps1` lo hace todo (Docker, espera a la
 simulación, abre ngrok y comprueba desde internet):
 
 ```powershell
 Set-Content .ngrok-dominio "midominio.ngrok-free.dev"     # una vez; el archivo no va a git
-powershell -ExecutionPolicy Bypass -File .\demo-remota.ps1           # o -Dominio midominio.ngrok-free.dev
-powershell -ExecutionPolicy Bypass -File .\demo-remota.ps1 -Detener  # apaga túnel y contenedores
+powershell -ExecutionPolicy Bypass -File .\scripts\demo-remota.ps1           # o -Dominio midominio.ngrok-free.dev
+powershell -ExecutionPolicy Bypass -File .\scripts\demo-remota.ps1 -Detener  # apaga túnel y contenedores
 ```
 
 El dominio no se guarda en git porque el repositorio es público y el backend no tiene autenticación: apagar el

@@ -23,7 +23,7 @@ código Python, no en el archivo de red.
 ## Grabar video
 
 ```
-python scripts/record_run.py --scenario scenarios/apoquindo \
+python scripts/analisis/record_run.py --scenario scenarios/apoquindo \
     --controller maxpressure --begin 900 --seconds 300 \
     --zoom 750 --center 1200,900
 # en Linux sin monitor: anteponer  xvfb-run -a -s "-screen 0 1600x900x24"

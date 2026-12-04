@@ -102,7 +102,7 @@ que el agente controle las intersecciones de toda la red y las transversales men
 fijo como demanda de contexto. Es lo que dice el anteproyecto, entrena más
 rápido y se parece más a un despliegue real a nivel comunal.
 
-### Herramienta: `scripts/diagnose_net.py`
+### Herramienta: `scripts/red/diagnose_net.py`
 
 Reporta, para cualquier red: semáforos con menos de dos fases verdes (no
 controlables), fases verdes sin movimientos, arcos de menos de 25 m entre dos
