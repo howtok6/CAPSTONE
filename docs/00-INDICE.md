@@ -11,6 +11,7 @@ proyecto (escenario Las Condes + Providencia, app «Vía», backend Go y servici
 
 | Archivo | Qué es |
 |---|---|
+| `Documentacion tecnica del proyecto Via.docx` | Toda la documentación vigente en un solo Word, con índice: estado, decisiones, arquitectura, escenario y resultados, componentes, operación y catálogo de scripts y módulos (3-dic-2026). |
 | [`../ESTADO_DEL_PROYECTO.md`](../ESTADO_DEL_PROYECTO.md) | Estado vigente: avance por objetivo, hipótesis, producto «Vía» y pendientes para el cierre. |
 | `entregables/Presentación Final Capstone Optimizacion Vial.pptx` | Presentación final del proyecto. |
 | `entregables/Informe Capstone Optimizacion Vial para las comunas de Las condes y Providencia.docx` | Informe del 3-dic-2026. Está en la carpeta, pero fuera de git. |
@@ -35,7 +36,6 @@ proyecto (escenario Las Condes + Providencia, app «Vía», backend Go y servici
 |---|---|
 | [`datos/13-escenario-las-condes-providencia.md`](datos/13-escenario-las-condes-providencia.md) | Escenario principal desde el 17-nov: inventario UOCT, red de las dos comunas, demanda EOD por área y cómo reproducirlo. |
 | [`datos/14-depuracion-y-validacion-tomtom.md`](datos/14-depuracion-y-validacion-tomtom.md) | Depuración de la red, validación contra TomTom, resultados con 10 réplicas, prueba estadística y robustez. |
-| `../simulacion/experimentos/results/las_condes_providencia_resumen.md` | Tabla de resultados del área, generada por los scripts. |
 
 ## Decisiones vigentes — `decisiones/`
 

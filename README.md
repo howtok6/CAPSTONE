@@ -26,7 +26,6 @@ flowchart LR
         OSM["OpenStreetMap<br/>calles"]
         UOCT["Inventario UOCT 2023<br/>ubicación de semáforos"]
         EOD["EOD 2012 (SECTRA)<br/>viajes en auto"]
-        TERRENO["Mediciones de terreno<br/>fases y tiempos"]
     end
 
     subgraph TESIS["simulacion/experimentos/ · investigación"]
@@ -52,7 +51,6 @@ flowchart LR
     OSM --> RED
     UOCT --> RED
     EOD --> DEMANDA
-    TERRENO --> CTRL
     RED -. "red y arnés" .-> SIM
     RES -. "tabla de tiempos<br/>exportar_tiempos_app.py" .-> BACK
     SIM --> BACK
@@ -132,8 +130,8 @@ describen cómo se obtuvieron los resultados en su momento. La documentación se
 ```mermaid
 flowchart TD
     A["importar_uoct.py<br/>3 468 cruces UOCT"] --> B["build_comunas.py<br/>red SUMO de las dos comunas"]
-    B --> C["listar_tls_area.py<br/>480 semáforos con agente"]
-    B --> D["build_demand_area.py<br/>demanda EOD por perfil, escala 0,25"]
+    B --> C["depurar_red_area.py y listar_tls_area.py<br/>red depurada, 487 semáforos con agente"]
+    B --> D["build_demand_area.py<br/>demanda EOD por perfil, escala 0,18 y speedFactor 0,7"]
     C --> E["tanda_area.py"]
     D --> E
     E --> F["build_webster.py<br/>plan por perfil"]
