@@ -131,5 +131,9 @@ python scripts/demanda/build_demand_area.py --profiles eod_punta_manana,eod_sobr
 python scripts/tandas/tanda_area.py
 ```
 
+> **4-dic-2026:** esta receta es la del 18-nov (3 réplicas, red sin depurar). La configuración final
+> (red depurada, escala 0,18, speedFactor 0,7, 10 réplicas, IPPO 3 × 3M, MAPPO, robustez) se reproduce
+> con el script maestro: `python scripts/reproducir.py` (ver `--listar` y `--ensayo`).
+
 Fuera de git (se regeneran): descargas OSM, `net_base.net.xml`, rutas y réplicas,
 checkpoints y logs de la tanda.

@@ -5,7 +5,7 @@
 **Escenario:** comunas completas de **Las Condes y Providencia**: 594 semáforos en la red depurada, ubicados con el inventario UOCT 2023 (decisión del 17-nov-2026, validada el 18-nov). MAPPO se evalúa solo en Providencia (206 semáforos). El eje Alameda → Providencia → Apoquindo fue el escenario anterior; sus resultados quedan en la sección 6 de `docs/historico/estado-del-proyecto-2026-10-22.md`.  
 **Autores:** Gabriel Ignacio Cárdenas Valdés y Benjamín Quiroz  
 **Programa:** Ingeniería en Informática, DUOC UC  
-**Fecha de corte:** 2 de diciembre de 2026. El informe de estado anterior (22-oct, actualizado el 5-nov), que describe el eje como MVP, está en `docs/historico/estado-del-proyecto-2026-10-22.md`.  
+**Fecha de corte:** 4 de diciembre de 2026 (cierre de los pendientes de §F). El informe de estado anterior (22-oct, actualizado el 5-nov), que describe el eje como MVP, está en `docs/historico/estado-del-proyecto-2026-10-22.md`.  
 **Entorno de ejecución:** Windows 11 nativo (Python 3.13 / SUMO 1.27.1 / libsumo / PyTorch 2.8.0); app Flutter 3.47, backend Go 1.25, Docker Desktop.  
 **Ramas:** `escenario-las-condes-providencia` (app «Vía», backend, simulación y docs; pendiente de fusión a `master`). Desde el 3-dic-2026 el repositorio se ordena en `frontend/`, `backend/` y `simulacion/` (ver `README.md`); `dev-benja` queda como historia de la app. Repositorio público `github.com/howtok6/CAPSTONE`.
 
@@ -21,8 +21,9 @@ no mejora a IPPO.
 
 El **producto «Vía»** funciona de punta a punta: app Flutter (celular y navegador), backend Go y simulación en
 vivo del área. Recomienda rutas según la hora con los tiempos de la simulación, muestra el próximo semáforo y
-puede exponerse por internet para la demo. Lo que queda es de cierre: decidir cómo reportar H1/H3, figuras
-finales, informe, script maestro y fusión a `master` (§F).
+puede exponerse por internet para la demo. Los pendientes de cierre quedaron hechos el 4-dic (§F): H1/H3 se reportan tal cual, figuras v2,
+informe actualizado, script maestro `scripts/reproducir.py` y fusión a `master`. Solo falta validar con el
+profesor guía cómo quedan H1/H3 y el recorte de MAPPO a Providencia.
 
 | Área | Estado |
 |---|---|
@@ -30,7 +31,7 @@ finales, informe, script maestro y fusión a `master` (§F).
 | 🟢 Controladores y evaluación | Tiempo fijo, Webster, voraz, Max-Pressure ajustado, IPPO (3 semillas) y MAPPO (Providencia, 3 semillas); 10 réplicas, IC 95 % y Wilcoxon pareado |
 | 🟢 Robustez | Cierre de la pista central de Av. Providencia y alza súbita del 30 % |
 | 🟢 App «Vía» + backend + simulación en vivo | Funcionando en celular y navegador; demo remota por ngrok; guía para levantarlo en otro PC |
-| 🟡 Informe final y cierre | Presentación final e informe del 3-dic en `docs/entregables/` (el informe `.docx` queda fuera de git); faltan figuras v2, decisión de reporte de H1/H3, script maestro y fusión |
+| 🟢 Informe final y cierre | Informe del 3-dic actualizado el 4-dic con la tabla final, H1/H3 y robustez (`docs/entregables/`, fuera de git); figuras v2 (`results/figuras_las_condes_providencia/`); script maestro `scripts/reproducir.py`; fusión a `master`. Falta solo la validación con el profesor guía |
 | ⚪ Terreno y transparencia UOCT | Sin mediciones de terreno (`data/terreno/mediciones.csv` vacío); la solicitud a la UOCT quedó en pausa (18-nov) |
 
 ## B. Objetivos específicos
@@ -43,7 +44,7 @@ finales, informe, script maestro y fusión a `master` (§F).
 | **OE4** | Dos configuraciones MARL (independiente y CTDE) | 🟢 | IPPO v2 en el área (3 semillas) y MAPPO con crítico centralizado en Providencia (3 semillas). Variantes de recompensa: no se hicieron (§F) |
 | **OE5** | Evaluación comparativa con réplicas y prueba estadística | 🟢 | 10 réplicas por controlador en valle y punta tarde, misma red y mismas réplicas; IC 95 % y Wilcoxon pareado (`docs/datos/14`, §7) |
 | **OE6** | Robustez ante perturbaciones | 🟢 | Cierre de pista y alza del 30 %, 5 réplicas pareadas (`docs/datos/14`, §7) |
-| **OE7** | Informe, repositorio reproducible y defensa | 🟡 | Presentación final e informe del 3-dic (`docs/entregables/`), guías en `docs/`; borradores anteriores en `docs/historico/informes/`. Faltan informe final, script maestro y fusión a `master` |
+| **OE7** | Informe, repositorio reproducible y defensa | 🟢 | Presentación final e informe actualizado el 4-dic (`docs/entregables/`), guías en `docs/`; `scripts/reproducir.py` reproduce la tesis de la red a la tabla de la app y `--verificar` la comprueba en ~2 min; resultados y modelos finales en git; fusionado a `master` |
 
 ## C. Hipótesis (valle y punta tarde, 10 réplicas, red actual)
 
@@ -97,18 +98,31 @@ ruta sin acumularla. Ver `frontend/README.md` (historial de cambios).
   (archivo local, fuera de git).
 * **Experimentos:** `simulacion/experimentos/README.md` y `docs/datos/13` §6 («Reproducir»).
 
+`python scripts/reproducir.py --verificar` (4-dic-2026, desde `simulacion/experimentos/`): entorno, 35 pruebas y tablas y figuras finales en ~2 min, con el Python del sistema.
+
 Pruebas automatizadas (2-dic-2026, todas pasan): `simulacion/experimentos` 36 (pytest; 35 desde el 3-dic, al retirar la prueba exploratoria de Waze), `simulacion/servicio` 8 (pytest), `backend`
 7 paquetes (`go test ./...`) y la app 62 (`flutter test`, más `flutter analyze` sin problemas).
 
-## F. Pendiente para el cierre
+## F. Pendiente para el cierre (actualizado el 4-dic-2026)
 
-1. **Decidir cómo reportar H1/H3**: reportar el empate en demora tal cual, con las ganancias en cola y timeLoss, o
-   probar una recompensa de cola o presión si hay tiempo (las variantes de recompensa de OE4 no se hicieron).
-2. **Figuras v2** del área (`scripts/analisis/resumen_area.py`) e **informe final**.
-3. **Reproducibilidad**: script maestro, `requirements.txt` completo (hoy `torch` y `ray[rllib]` van comentados como
-   instalación aparte) y entorno virtual.
-4. **Fusionar** `escenario-las-condes-providencia` a `master` (master solo tiene, desde el 17-nov, dos cambios al
-   encabezado de este archivo, ya incorporados).
-5. Validar con el profesor guía cómo quedan H1/H3 y el recorte de MAPPO a Providencia.
-6. Opcional: calibrar la demanda propia de la mañana (escala ~0,13) y revisar a mano los 21 cruces UOCT sin nodo en
-   la red (`docs/datos/14`, §8); borrar `simulacion\experimentos\.venv` (CUDA, ~4–5 GB), que no se usa.
+1. ✅ **Cómo reportar H1/H3: tal cual.** El mejor IPPO empata con Webster en punta tarde (+0,5 %, p 0,85) y queda
+   18–32 % arriba en valle; MAPPO no mejora a IPPO. Se informan las ganancias significativas de IPPO en cola media
+   (−21 a −26 % en punta tarde, p 0,002) y timeLoss (−15 a −17 %), y que termina 351–820 viajes menos que Webster.
+   Las variantes de recompensa de OE4 quedan como trabajo futuro.
+2. ✅ **Figuras v2 e informe.** `scripts/analisis/resumen_area.py` v2 (solo controladores vigentes, Wilcoxon frente a
+   Webster, H3 y robustez) → `results/las_condes_providencia_resumen.md` y `results/figuras_las_condes_providencia/`
+   (`demora_por_perfil`, `mejora_vs_webster`, `metricas_<perfil>`, `h3_providencia`, `robustez`, `aprendizaje`).
+   Informe de `docs/entregables/` actualizado con la tabla final, H1/H3 (figura 10) y robustez.
+3. ✅ **Reproducibilidad.** Script maestro `simulacion/experimentos/scripts/reproducir.py` (`--listar`, `--ensayo`,
+   `--desde`, `--verificar`); `requirements.txt` completo (torch 2.8 CPU fijo, shapely, pypdf, SUMO 1.27.1 fijo; Ray no
+   hace falta porque MAPPO está en `src/tsc/mappo.py`); modelos finales (`models/las_condes_providencia/*.zip`, 2 MB)
+   en git junto a los resultados. Ya no se usa entorno virtual: el Python del sistema.
+4. ✅ **Fusión** `reorganizacion-repo` → `escenario-las-condes-providencia` → `master`, con push.
+5. ⏳ Validar con el profesor guía cómo quedan H1/H3 y el recorte de MAPPO a Providencia (Gabriel).
+6. ✅ Opcionales: La demanda propia de la mañana a escala 0,13 (34.868 vehículos, como la tarde) mejora la velocidad media frente a TomTom 08:10 (sesgo −0,4 km/h, MAE 9,6) pero sigue con 16 % de arcos atascados (1,7 % real) y correlación 0,32, peor que la simulación de la tarde (0,42): la punta mañana sigue usando la tarde (`docs/datos/14` §9). Los 21 cruces UOCT sin nodo se revisaron contra OSM (`scripts/red/revisar_cruces_sin_nodo.py`,
+   `docs/datos/14` §8): 3 son semáforos de la red con la coordenada UOCT corrida que quedan con el programa de OSM
+   (0,5 % de la red), sin efecto apreciable; no se corrigió la red. Se borró `simulacion\experimentos\.venv`
+   (6,1 GB, solo torch CUDA, sin uso).
+
+Pendientes menores que siguen abiertos: `flutter analyze` con el Flutter del PATH (3.27) no corre la app (pide Dart
+3.13); el auto de la app puede quedar detenido en el taco de Av. Tobalaba en punta tarde (demo en valle).

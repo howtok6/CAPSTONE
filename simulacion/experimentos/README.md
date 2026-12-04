@@ -11,11 +11,30 @@ controladores clásicos → agente aprendido → análisis estadístico.
 ## Instalación rápida
 
 ```bash
-python -m venv .venv && source .venv/bin/activate    # Linux / WSL2
-pip install -r requirements.txt
-make grid          # genera el escenario sintético 4x4
-make test          # 27 pruebas, ~35 s
+pip install -r requirements.txt                 # Python 3.12 o 3.13; en Windows, el Python del sistema
+python scripts/reproducir.py --verificar        # entorno + 35 pruebas + tablas y figuras finales (~2 min)
 ```
+
+En Linux, instala antes el torch de CPU para no bajar ~3 GB de CUDA (la tesis entrenó en CPU):
+`pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu`.
+
+### Reproducir la tesis (Las Condes + Providencia)
+
+`scripts/reproducir.py` es el script maestro: encadena red → demanda → Webster → líneas base →
+Max-Pressure → IPPO → MAPPO (H3) → robustez → análisis → tabla de la app, con la configuración
+final (escala 0,18, speedFactor 0,7, 10 réplicas, 3 semillas × 3M muestras).
+
+```bash
+python scripts/reproducir.py --listar                    # etapas y duración aproximada
+python scripts/reproducir.py --ensayo                    # muestra todas las órdenes sin correrlas
+python scripts/reproducir.py --etapas analisis           # solo tablas y figuras desde results/
+python scripts/reproducir.py --desde ippo --nucleos 6    # retoma desde una etapa
+python scripts/reproducir.py                             # todo: ≈ 2 días en un PC de 8 núcleos
+```
+
+Los resultados finales (`results/las_condes_providencia_*.json`, `results/ippo_v2/`) y los modelos
+(`models/las_condes_providencia/*.zip`) están en git, así que las tablas y figuras se rehacen sin
+simular. Correr una etapa los reemplaza; se recuperan con `git checkout -- results models`.
 
 No hace falta instalar SUMO aparte: el paquete `eclipse-sumo` de PyPI trae los
 binarios (`sumo`, `netconvert`, `netgenerate`, `netedit`) y el código fija

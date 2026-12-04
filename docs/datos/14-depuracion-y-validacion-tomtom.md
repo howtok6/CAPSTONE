@@ -456,20 +456,29 @@ resultados.
 
 ## 8. Cruces UOCT vehiculares sin nodo en la red (21)
 
-Se documentan y no se corrigen: o no existen como calle en la red (OSM sin el acceso) o el
-semáforo ya está modelado a pocos metros. Distancia = al nodo más cercano / al semáforo más
-cercano de la red.
+Son el 3,7 % de los 565 cruces vehiculares UOCT del área. El 24-nov se clasificaron por distancia
+al nodo y al semáforo de la red más cercanos. El **4-dic-2026 se revisaron uno por uno** con
+`scripts/red/revisar_cruces_sin_nodo.py`, que busca en los recuadros OSM con que se armó la red
+(`osm_tiles/`) dónde se cruzan de verdad las dos calles que nombra la UOCT, si OSM marca semáforo ahí
+y qué quedó en la red. Salida: `scenarios/las_condes_providencia/revision_cruces_sin_nodo.json`.
+**No se cambió la red**: cualquier corrección cambiaría el escenario con que se obtuvieron todos los
+resultados.
 
-| Grupo | Cruces UOCT | Por qué no hay nodo |
+| Situación | Cruces UOCT | Qué hay en la red |
 |---|---|---|
-| Accesos a recintos (7) | J001391 Vitacura / acceso hospital (85 m) · J001911 Salvador / Hospital Salvador (52 m) · J057241 Las Condes / Hospital FACh (107 m) · J066221 Fleming / Clínica Cordillera (93 m) · J055191 Las Condes / Colegio Dunalastair (50 m; semáforo a 50 m) · J160351 Tomás Moro 272 / Colegio A. Edwards (116 m) · J103232 Isidora Goyenechea / Edificio Las Industrias (61 m; semáforo a 61 m) | Semáforo a mitad de cuadra para entrar a un recinto; el acceso es `service` y se quitó de la red. Efecto: falta un punto de detención en la avenida |
-| Puentes y caleteras de Costanera (3) | J001832 Santa María / Puente Rakamalac · J002332 Santa María / Puente Nueva Tajamar · J003141 Tajamar Oriente / Costanera Andrés Bello | Geometría con desniveles; la red los resuelve como ramales sin un cruce semaforizado en ese punto |
-| Coordenada corrida respecto del semáforo modelado (4) | J004241 Tobalaba / Carmen Sylva (79 m) · J998113 Luis Thayer Ojeda / Paseo Errázuriz (54 m) · J998146 San Antonio / Charles Hamilton (53 m) · J005193 Regimiento Cazadores / Bilbao Sur (56 m) | Hay un semáforo de la red a 50–80 m: probablemente el mismo cruce con la coordenada del PDF desplazada |
-| Mitad de cuadra o calle local fuera de la red (7) | J001611 Suecia / Coronel-Las Bellotas · J005191 Pocuro altura 1920 · J005871 Suecia / Bustos · J061561 Camino El Alba / El Algarrobo · J057311 Las Condes / Angostura Inglesa (152 m) · J151961 F. Bulnes Correa / San Francisco de Asís · J998145 Los Militares / Estocolmo | Semáforo a mitad de cuadra o en una calle local que en OSM no forma ese cruce (o es `service` y se quitó) |
+| **Mismo cruce, otra calzada (1)** | J005193 Regimiento Cazadores / Bilbao Sur (56 m) | El semáforo de la red (`514859710`) ya está emparejado con J005192 (Bilbao Norte) y lo controlan los agentes: Bilbao tiene bandejón y la UOCT registra cada calzada |
+| **Semáforo en la red con la coordenada UOCT corrida (3)** | J998146 San Antonio / Charles Hamilton (53 m) · J004241 Tobalaba / Carmen Sylva (198 m) · J005871 Suecia / Bustos (205 m) | El cruce OSM de esas dos calles es semáforo en la red, pero ningún código UOCT quedó emparejado con él: funciona con el programa de OSM bajo todos los controladores y no entra en `tls_eje.json` |
+| **Cruce en la red sin semáforo, OSM sí lo marca (2)** | J001611 Suecia / Coronel (47 m) · J061561 Camino El Alba / Camino del Algarrobo (24 m) | El nodo existe (en El Alba, dentro de un cluster) pero netconvert no lo dejó semaforizado: es un cruce prioritario sin detención |
+| **Cruce con una calle fuera de la red (2)** | J057311 Las Condes / Angostura Inglesa (195 m, OSM sin semáforo) · J998145 Los Militares / Estocolmo (100 m; en OSM Estocolmo cruza solo como ciclovía) | La calle local no forma el cruce en la red |
+| **Sin cruce en OSM (13)**: accesos a recintos, puentes y mitad de cuadra | J001391 Vitacura / acceso hospital · J001911 Salvador / Hospital Salvador · J055191 Las Condes / Colegio Dunalastair · J057241 Las Condes / Hospital FACh · J066221 Fleming / Clínica Cordillera · J103232 Isidora Goyenechea / Ed. Las Industrias · J160351 Tomás Moro 272 / Colegio A. Edwards · J001832 Santa María / Puente Rakamalac · J002332 Santa María / Puente Nueva Tajamar · J003141 Tajamar / Costanera Andrés Bello · J005191 Pocuro 1920 · J151961 F. Bulnes Correa / San Francisco de Asís · J998113 Luis Thayer Ojeda / Paseo Pdte. Errázuriz | El recinto o la segunda calle no existe como vía en OSM (o es `service` y se quitó). En 5 de ellos OSM sí tiene un semáforo a ≤ 30 m del punto UOCT (J998113 a 5 m, J001911 a 11 m, J001391 a 16 m, J055191 a 22 m, J001832 a 26 m), pero sobre un nodo que no es cruce, y la red lo absorbió en la geometría del arco |
 
-Son el 3,7 % de los 565 cruces vehiculares UOCT del área. El efecto en la simulación es
-que en esas cuadras falta un punto de detención; en los 4 de coordenada corrida el cruce sí
-tiene semáforo en la red, a 50–80 m del punto del PDF.
+**Efecto en la simulación.** En 17 de los 21 falta un punto de detención que en la calle existe (la
+mayoría a mitad de cuadra o en accesos a recintos, con poco efecto en la capacidad de las avenidas).
+Los 3 de coordenada corrida sí detienen el tránsito, pero con el programa de OSM, no con el
+controlador que se evalúa: son 3 de 594 semáforos (0,5 %), así que el sesgo en la comparación es
+despreciable. **Trabajo futuro:** emparejar esos 3 a mano (`uoct_match.json`), semaforizar los 2
+cruces que OSM marca y volver a correr la tanda; no se hizo para no invalidar los resultados del
+24-nov a una semana de la entrega.
 
 ## 9. Punta mañana: se usan los resultados de la punta tarde (decisión del 24-nov)
 
@@ -556,6 +565,29 @@ representa la mañana real peor que la simulación de la tarde (MAE 10,9 vs 9,4;
 muy parecidas (r 0,82) y la simulación de la tarde la reproduce casi igual que a la tarde. Opción no
 necesaria: calibrar la demanda de la mañana bajando su escala (con ~0,13 queda en un número de
 vehículos similar al de la tarde) y repetir la comparación.
+
+### Demanda propia de la mañana a escala 0,13 (4-dic-2026)
+
+Se probó la opción del párrafo anterior. `build_demand_area.py --profiles eod_punta_manana --escala 0.13
+--speed-factor 0.7 --eval-replicas 1 --carpeta scenarios/las_condes_providencia/demand/calib_manana_e13`
+da 34.868 vehículos en la réplica s00 (tarde: 35.218), y `comparar_tomtom.py --etiqueta calib_e13` la
+compara con las dos capturas de la mañana, con la misma configuración que arriba (salidas en
+`logs/validacion/tomtom_flujo_20261201_08*_calib_e13.*`, fuera de git):
+
+| Comparación | Sesgo (km/h) | MAE | r | Índice sim / TomTom | Atascados sim / TomTom | Troncales: sesgo / MAE |
+|---|---:|---:|---:|---|---|---|
+| Sim mañana 0,18 vs TomTom 08:10 (arriba) | −2,4 | 10,9 | 0,18 | 0,62 / 0,71 | 16,8 % / 1,7 % | −7,9 / 14,7 |
+| **Sim mañana 0,13 vs TomTom 08:10** | **−0,4** | **9,6** | **0,32** | 0,47 / 0,71 | **16,1 %** / 1,7 % | −5,2 / 12,3 |
+| Sim mañana 0,13 vs TomTom 08:40 | +0,7 | 9,9 | 0,21 | 0,47 / 0,70 | 16,1 % / 2,5 % | −1,5 / 12,6 |
+| Sim tarde vs TomTom 08:10 (arriba) | +0,2 | 9,4 | 0,42 | — | — | — |
+
+Bajar la escala corrige la velocidad media (sesgo −0,4 km/h) pero no el patrón: siguen atascados el
+16 % de los arcos medidos (1,7 % en la calle) y la correlación por calle (0,32) queda bajo la de la
+simulación de la tarde frente a la misma captura (0,42). El problema no es cuánto entra sino por dónde:
+en la EOD de 07:00–09:00 dominan los viajes que **entran** al área (106.863 de 266.929 veh/h antes de
+escalar, frente a 42.642 de 195.602 en la tarde) y se cargan en pocos accesos del borde, que se saturan.
+Arreglarlo exigiría calibrar la demanda por acceso (con aforos que no hay) y no solo el total.
+**La decisión se mantiene: la punta mañana usa la punta tarde.**
 
 ## 10. Cobertura de Las Condes y Providencia (24-nov)
 

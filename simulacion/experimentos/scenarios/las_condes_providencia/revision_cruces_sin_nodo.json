@@ -1,0 +1,384 @@
+[
+ {
+  "codigo": "J001391",
+  "acceso_1": "VITACURA",
+  "acceso_2": "ACCESO HOSPITAL",
+  "d_tls_red_al_punto_uoct": 110.3,
+  "vias_osm_acceso_1": [
+   "Avenida Vitacura (primary)"
+  ],
+  "vias_osm_acceso_2": [],
+  "clase": "sin_cruce_osm",
+  "semaforo_osm_en_la_calle": "12037167233",
+  "d_punto_a_semaforo_osm_m": 16.2,
+  "semaforo_osm_en_red": null
+ },
+ {
+  "codigo": "J001611",
+  "acceso_1": "SUECIA",
+  "acceso_2": "CORONEL-LAS BELLOTAS",
+  "d_tls_red_al_punto_uoct": 121.3,
+  "vias_osm_acceso_1": [
+   "Avenida Suecia (tertiary)",
+   "Vía Suecia (pedestrian)"
+  ],
+  "vias_osm_acceso_2": [
+   "Coronel (residential)",
+   "Las Bellotas (living_street)",
+   "Las Bellotas (pedestrian)",
+   "Las Bellotas (residential)",
+   "Lota (tertiary)"
+  ],
+  "cruce_osm": "224577360",
+  "d_punto_a_cruce_osm_m": 46.8,
+  "highway": [
+   "tertiary",
+   "residential"
+  ],
+  "semaforo_en_osm": true,
+  "nodo_en_red": "224577360",
+  "semaforo_en_red": false,
+  "tls_red_mas_cercano_al_cruce_osm": "224577372",
+  "d_tls_red_a_cruce_osm_m": 110.5,
+  "clase": "fuera_de_red"
+ },
+ {
+  "codigo": "J001832",
+  "acceso_1": "SANTA MARIA",
+  "acceso_2": "PUENTE RAKAMALAC",
+  "d_tls_red_al_punto_uoct": 95.2,
+  "vias_osm_acceso_1": [
+   "Avenida Santa María (primary)",
+   "María Victoria Larocque (pedestrian)",
+   "María Victoria Larocque (residential)"
+  ],
+  "vias_osm_acceso_2": [],
+  "clase": "sin_cruce_osm",
+  "semaforo_osm_en_la_calle": "13413291294",
+  "d_punto_a_semaforo_osm_m": 26.2,
+  "semaforo_osm_en_red": null
+ },
+ {
+  "codigo": "J001911",
+  "acceso_1": "SALVADOR",
+  "acceso_2": "ALTURA HOSPITAL SALVAD",
+  "d_tls_red_al_punto_uoct": 236.8,
+  "vias_osm_acceso_1": [
+   "Avenida Salvador (secondary)"
+  ],
+  "vias_osm_acceso_2": [],
+  "clase": "sin_cruce_osm",
+  "semaforo_osm_en_la_calle": "13416806134",
+  "d_punto_a_semaforo_osm_m": 10.8,
+  "semaforo_osm_en_red": null
+ },
+ {
+  "codigo": "J002332",
+  "acceso_1": "SANTA MARIA",
+  "acceso_2": "PUENTE NUEVA TAJAMAR",
+  "d_tls_red_al_punto_uoct": 139.1,
+  "vias_osm_acceso_1": [
+   "Avenida Santa María (primary)"
+  ],
+  "vias_osm_acceso_2": [],
+  "clase": "sin_cruce_osm",
+  "semaforo_osm_en_la_calle": "11057875832",
+  "d_punto_a_semaforo_osm_m": 200.8,
+  "semaforo_osm_en_red": null
+ },
+ {
+  "codigo": "J003141",
+  "acceso_1": "TAJAMAR O",
+  "acceso_2": "COSTANERA ANDRES BELLO",
+  "d_tls_red_al_punto_uoct": 121.8,
+  "vias_osm_acceso_1": [
+   "Avenida Tajamar (primary)",
+   "Nueva Tajamar (primary)"
+  ],
+  "vias_osm_acceso_2": [],
+  "clase": "sin_cruce_osm",
+  "semaforo_osm_en_la_calle": "417379629",
+  "d_punto_a_semaforo_osm_m": 118.3,
+  "semaforo_osm_en_red": "417379629"
+ },
+ {
+  "codigo": "J004241",
+  "acceso_1": "TOBALABA",
+  "acceso_2": "CARMEN SYLVA",
+  "d_tls_red_al_punto_uoct": 79.1,
+  "vias_osm_acceso_1": [
+   "Avenida Tobalaba (secondary)"
+  ],
+  "vias_osm_acceso_2": [
+   "Carmen Sylva (residential)"
+  ],
+  "cruce_osm": "1818496541",
+  "d_punto_a_cruce_osm_m": 197.6,
+  "highway": [
+   "secondary",
+   "residential"
+  ],
+  "semaforo_en_osm": true,
+  "nodo_en_red": "1818496541",
+  "semaforo_en_red": true,
+  "tls_red_mas_cercano_al_cruce_osm": "1818496541",
+  "d_tls_red_a_cruce_osm_m": 0.0,
+  "clase": "coordenada_corrida"
+ },
+ {
+  "codigo": "J005191",
+  "acceso_1": "POCURO",
+  "acceso_2": "ALTURA 1920",
+  "d_tls_red_al_punto_uoct": 161.7,
+  "vias_osm_acceso_1": [
+   "Avenida Pocuro (secondary)",
+   "Ciclovía Pocuro (cycleway)"
+  ],
+  "vias_osm_acceso_2": [],
+  "clase": "sin_cruce_osm",
+  "semaforo_osm_en_la_calle": "13433307260",
+  "d_punto_a_semaforo_osm_m": 140.0,
+  "semaforo_osm_en_red": null
+ },
+ {
+  "codigo": "J005193",
+  "acceso_1": "REGIMIENTO CAZADORES",
+  "acceso_2": "BILBAO SUR",
+  "d_tls_red_al_punto_uoct": 56.4,
+  "vias_osm_acceso_1": [
+   "Regimiento Cazadores (unclassified)"
+  ],
+  "vias_osm_acceso_2": [
+   "Avenida Francisco Bilbao (primary)",
+   "Ciclovía Bilbao (cycleway)"
+  ],
+  "cruce_osm": "514859710",
+  "d_punto_a_cruce_osm_m": 56.3,
+  "highway": [
+   "unclassified",
+   "primary"
+  ],
+  "semaforo_en_osm": true,
+  "nodo_en_red": "514859710",
+  "semaforo_en_red": true,
+  "tls_red_mas_cercano_al_cruce_osm": "514859710",
+  "d_tls_red_a_cruce_osm_m": 0.0,
+  "clase": "coordenada_corrida"
+ },
+ {
+  "codigo": "J005871",
+  "acceso_1": "SUECIA",
+  "acceso_2": "BUSTOS",
+  "d_tls_red_al_punto_uoct": 100.3,
+  "vias_osm_acceso_1": [
+   "Avenida Suecia (tertiary)"
+  ],
+  "vias_osm_acceso_2": [
+   "Bustos (residential)"
+  ],
+  "cruce_osm": "18321726",
+  "d_punto_a_cruce_osm_m": 205.2,
+  "highway": [
+   "tertiary",
+   "residential"
+  ],
+  "semaforo_en_osm": true,
+  "nodo_en_red": "18321726",
+  "semaforo_en_red": true,
+  "tls_red_mas_cercano_al_cruce_osm": "18321726",
+  "d_tls_red_a_cruce_osm_m": 0.0,
+  "clase": "coordenada_corrida"
+ },
+ {
+  "codigo": "J055191",
+  "acceso_1": "COLEGIO DUNALASTAIR",
+  "acceso_2": "LAS CONDES",
+  "d_tls_red_al_punto_uoct": 50.4,
+  "vias_osm_acceso_1": [],
+  "vias_osm_acceso_2": [
+   "Avenida Las Condes (primary)",
+   "Nueva Las Condes (secondary)"
+  ],
+  "clase": "sin_cruce_osm",
+  "semaforo_osm_en_la_calle": "12058655323",
+  "d_punto_a_semaforo_osm_m": 22.3,
+  "semaforo_osm_en_red": null
+ },
+ {
+  "codigo": "J057241",
+  "acceso_1": "HOSPITAL FACH",
+  "acceso_2": "LAS CONDES",
+  "d_tls_red_al_punto_uoct": 230.7,
+  "vias_osm_acceso_1": [],
+  "vias_osm_acceso_2": [
+   "Avenida Las Condes (primary)"
+  ],
+  "clase": "sin_cruce_osm",
+  "semaforo_osm_en_la_calle": "9297710619",
+  "d_punto_a_semaforo_osm_m": 53.2,
+  "semaforo_osm_en_red": null
+ },
+ {
+  "codigo": "J057311",
+  "acceso_1": "LAS CONDES",
+  "acceso_2": "ANGOSTURA INGLESA",
+  "d_tls_red_al_punto_uoct": 176.0,
+  "vias_osm_acceso_1": [
+   "Avenida Las Condes (primary)",
+   "Pasaje Las Condes (residential)"
+  ],
+  "vias_osm_acceso_2": [
+   "Angostura Inglesa (residential)"
+  ],
+  "cruce_osm": "10998474438",
+  "d_punto_a_cruce_osm_m": 194.6,
+  "highway": [
+   "primary",
+   "residential"
+  ],
+  "semaforo_en_osm": false,
+  "nodo_en_red": "cluster_10998474438_243794023",
+  "semaforo_en_red": false,
+  "tls_red_mas_cercano_al_cruce_osm": "cluster_13879391_264428289",
+  "d_tls_red_a_cruce_osm_m": 184.1,
+  "clase": "fuera_de_red"
+ },
+ {
+  "codigo": "J061561",
+  "acceso_1": "CAMINO EL ALBA",
+  "acceso_2": "CAMINO EL ALGARROBO",
+  "d_tls_red_al_punto_uoct": 270.9,
+  "vias_osm_acceso_1": [
+   "Camino El Alba (residential)",
+   "Camino El Alba (secondary)",
+   "Pasaje Camino El Alba (living_street)",
+   "Pasaje Camino El Alba (service)"
+  ],
+  "vias_osm_acceso_2": [
+   "Camino del Algarrobo (tertiary)",
+   "Pasaje Camino del Algarrobo (living_street)"
+  ],
+  "cruce_osm": "2616386577",
+  "d_punto_a_cruce_osm_m": 24.4,
+  "highway": [
+   "secondary",
+   "tertiary"
+  ],
+  "semaforo_en_osm": true,
+  "nodo_en_red": "cluster_2616386577_2616386587",
+  "semaforo_en_red": false,
+  "tls_red_mas_cercano_al_cruce_osm": "263412183",
+  "d_tls_red_a_cruce_osm_m": 247.9,
+  "clase": "fuera_de_red"
+ },
+ {
+  "codigo": "J066221",
+  "acceso_1": "ALEJANDRO FLEMING",
+  "acceso_2": "CLINICA CORDILLERA",
+  "d_tls_red_al_punto_uoct": 230.7,
+  "vias_osm_acceso_1": [],
+  "vias_osm_acceso_2": [],
+  "clase": "sin_cruce_osm"
+ },
+ {
+  "codigo": "J103232",
+  "acceso_1": "ISIDORA GOYENECHEA",
+  "acceso_2": "EDIFICIO LAS INDUSTRIAS",
+  "d_tls_red_al_punto_uoct": 60.8,
+  "vias_osm_acceso_1": [
+   "Isidora Goyenechea (secondary)",
+   "Isidora Goyenechea (tertiary)"
+  ],
+  "vias_osm_acceso_2": [],
+  "clase": "sin_cruce_osm",
+  "semaforo_osm_en_la_calle": "10968314859",
+  "d_punto_a_semaforo_osm_m": 69.9,
+  "semaforo_osm_en_red": null
+ },
+ {
+  "codigo": "J151961",
+  "acceso_1": "F. BULNES CORREA",
+  "acceso_2": "SAN FRANCISCO DE ASIS",
+  "d_tls_red_al_punto_uoct": 173.0,
+  "vias_osm_acceso_1": [],
+  "vias_osm_acceso_2": [
+   "Camino San Francisco de Asís (secondary)"
+  ],
+  "clase": "sin_cruce_osm",
+  "semaforo_osm_en_la_calle": "11923621822",
+  "d_punto_a_semaforo_osm_m": 152.5,
+  "semaforo_osm_en_red": null
+ },
+ {
+  "codigo": "J160351",
+  "acceso_1": "TOMAS MORO (ALTURA # 272)",
+  "acceso_2": "COLEGIO A.EDWARDS",
+  "d_tls_red_al_punto_uoct": 213.5,
+  "vias_osm_acceso_1": [],
+  "vias_osm_acceso_2": [],
+  "clase": "sin_cruce_osm"
+ },
+ {
+  "codigo": "J998113",
+  "acceso_1": "LUIS THAYER OJEDA",
+  "acceso_2": "PASEO PDTE. ERRAZURIZ",
+  "d_tls_red_al_punto_uoct": 54.0,
+  "vias_osm_acceso_1": [
+   "Luis Thayer Ojeda (tertiary)"
+  ],
+  "vias_osm_acceso_2": [],
+  "clase": "sin_cruce_osm",
+  "semaforo_osm_en_la_calle": "11399209873",
+  "d_punto_a_semaforo_osm_m": 5.0,
+  "semaforo_osm_en_red": null
+ },
+ {
+  "codigo": "J998145",
+  "acceso_1": "LOS MILITARES",
+  "acceso_2": "ESTOCOLMO",
+  "d_tls_red_al_punto_uoct": 229.5,
+  "vias_osm_acceso_1": [
+   "Los Militares (secondary)"
+  ],
+  "vias_osm_acceso_2": [
+   "Ciclovía Estocolmo (cycleway)",
+   "Estocolmo (residential)"
+  ],
+  "cruce_osm": "7023765494",
+  "d_punto_a_cruce_osm_m": 100.3,
+  "highway": [
+   "secondary",
+   "cycleway"
+  ],
+  "semaforo_en_osm": false,
+  "nodo_en_red": null,
+  "semaforo_en_red": false,
+  "tls_red_mas_cercano_al_cruce_osm": "cluster_243793963_350552288",
+  "d_tls_red_a_cruce_osm_m": 319.7,
+  "clase": "fuera_de_red"
+ },
+ {
+  "codigo": "J998146",
+  "acceso_1": "SAN ANTONIO",
+  "acceso_2": "CHARLES HAMILTON",
+  "d_tls_red_al_punto_uoct": 53.4,
+  "vias_osm_acceso_1": [
+   "Camino San Antonio (tertiary)"
+  ],
+  "vias_osm_acceso_2": [
+   "Avenida Charles Hamilton (tertiary)"
+  ],
+  "cruce_osm": "280881308",
+  "d_punto_a_cruce_osm_m": 53.4,
+  "highway": [
+   "tertiary",
+   "tertiary"
+  ],
+  "semaforo_en_osm": true,
+  "nodo_en_red": "280881308",
+  "semaforo_en_red": true,
+  "tls_red_mas_cercano_al_cruce_osm": "280881308",
+  "d_tls_red_a_cruce_osm_m": 0.0,
+  "clase": "coordenada_corrida"
+ }
+]
