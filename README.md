@@ -1,7 +1,7 @@
 # Control adaptativo de semáforos mediante aprendizaje por refuerzo multi-agente
 
 Proyecto de título — Ingeniería en Informática, DUOC UC
-Gabriel Ignacio Cárdenas Valdés · Entrega: diciembre de 2026
+Benjamin Quiroz · Entrega: diciembre de 2026
 
 ## Qué es
 
