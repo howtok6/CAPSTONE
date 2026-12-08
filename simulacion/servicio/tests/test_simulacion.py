@@ -6,6 +6,8 @@
    y proveedor de tráfico (semáforos, estado por acceso, calles y tráfico).
 4. En el área (Las Condes + Providencia) se simulan viajes libres entre dos
    puntos cualesquiera, y se rechazan los que quedan fuera del área.
+5. El auto de la app no queda detenido para siempre en un taco bloqueado: se
+   adelanta al siguiente tramo libre y llega (punta tarde, Av. Tobalaba).
 """
 import os
 import sys
@@ -89,6 +91,51 @@ def test_prediccion_coincide_con_el_cambio_real():
             assert categoria(c.getRedYellowGreenState(tid)[0]) == siguiente
             revisados += 1
         assert revisados >= 2
+
+
+@pytest.mark.skipif(not os.path.exists(os.path.join(GRID, "net.net.xml")), reason="falta grid4x4")
+def test_auto_de_la_app_se_adelanta_a_un_taco_bloqueado():
+    """Sin teletransporte, un taco que no avanza dejaba al auto de la app detenido para
+    siempre. Con autos parados en todas las pistas de una cuadra, el auto de la app espera
+    ESPERA_MAX_S, salta al tramo libre siguiente de su ruta y llega; los autos que tapan la
+    cuadra siguen donde estaban (solo se mueve el de la app)."""
+    import sumolib
+    from via_sim.simulacion import ESPERA_MAX_S, SimulacionEnVivo, Viaje
+    from tsc.sumo_env import SumoSimulation
+
+    s = SimulacionEnVivo(GRID)
+    s._red = sumolib.net.readNet(os.path.join(GRID, "net.net.xml"), withPrograms=False)
+    ruta = ["A0A1", "A1A2", "A2A3"]
+    largo = sum(s._red.getEdge(e).getLength() for e in ruta)
+    sim = SumoSimulation(os.path.join(GRID, "net.net.xml"), os.path.join(GRID, "routes.rou.xml"), end=1200)
+    with sim:
+        c = sim.conn
+        taco = s._red.getEdge("A1A2")
+        c.route.add("r_taco", ["A1A2"])
+        tapones = []
+        for carril in taco.getLanes():
+            t = f"tapon_{carril.getIndex()}"
+            c.vehicle.add(t, "r_taco", depart="now", departLane=str(carril.getIndex()),
+                          departPos=str(taco.getLength() - 15), departSpeed="0")
+            c.vehicle.setSpeed(t, 0)
+            tapones.append(t)
+        c.route.add("r_app", ruta)
+        c.vehicle.add("app_1", "r_app", depart="now", departLane="best", departPos="free")
+        v = Viaje("v1", "app_1", None, largo)
+        detenido_max, llego = 0.0, False
+        while sim.time < 1200:
+            sim.step()
+            if "app_1" in c.simulation.getArrivedIDList():
+                llego = True
+                break
+            if "app_1" in c.vehicle.getIDList():
+                detenido_max = max(detenido_max, c.vehicle.getWaitingTime("app_1"))
+                s._destrabar(sim, v)
+                assert 0 <= s._restante(sim, v) <= largo
+        assert llego, f"el auto de la app no llegó (detenido hasta {detenido_max:.0f} s)"
+        assert len(v.adelantos) >= 1 and v.adelantos[0]["metros"] > 0
+        assert ESPERA_MAX_S <= detenido_max <= ESPERA_MAX_S + 2
+        assert all(t in c.vehicle.getIDList() and c.vehicle.getRoadID(t) == "A1A2" for t in tapones)
 
 
 @pytest.mark.skipif(not os.path.exists(os.path.join(EJE, "webster_plan.json")), reason="falta eje_comunal")

@@ -14,6 +14,25 @@ Cada recorrido que inicia la app agrega a la simulación un **vehículo propio**
 entrega el próximo semáforo de la ruta (`vehicle.getNextTLS`), su distancia y su color, y la API calcula cuántos
 segundos faltan para el cambio recorriendo el programa del semáforo desde la fase actual.
 
+**Tacos bloqueados (4-dic-2026).** La simulación corre sin teletransporte, como la tesis (`--time-to-teleport -1`),
+así que en punta tarde se forman bloqueos que no se deshacen (el más visible, en Av. Tobalaba hacia el minuto 30).
+Para que el auto de la app no quede detenido para siempre, y solo él:
+
+1. **Ruta con los tacos del momento.** Un recorrido libre se calcula con el tiempo de viaje actual de cada calle
+   (`edge.adaptTraveltime` con `edge.getTraveltime` antes de `findRoute`), no con la calle vacía. El resto de los
+   vehículos no rerutea, así que esto no los afecta.
+2. **Entrada donde haya espacio.** El auto entra con `departPos="free"`: si el inicio de la calle está tapado, no
+   espera indefinidamente a que se libere.
+3. **Se adelanta si queda detenido.** Si lleva más de `ESPERA_MAX_S` (180 s simulados seguidos, más que un rojo largo
+   de Webster) detenido, pasa (`vehicle.moveTo`) al siguiente tramo de su ruta sin autos detenidos (o con más de
+   10 km/h de velocidad media), en la pista que sigue hacia su ruta y en el hueco más grande; si todo lo que queda
+   está bloqueado, al último tramo. Los demás autos se quedan donde están.
+
+El recorrido informa `detenido_s`, `adelantos` y `ultimo_adelanto` (`desde`, `hasta`, `metros`, `detenido_s`,
+`tiempo_sim`), y `distancia_restante_m` se mide por la ruta que queda, no por el odómetro. Probado con Guillermo
+Acuña → Martín de Zamora desde el segundo 1.500 de punta tarde: antes quedaba detenido 1.835 s a 594 m del destino
+hasta el reinicio; ahora se adelanta tras 180 s detenido a 252 m del destino y llega en el segundo 1.963.
+
 Todo el acceso a SUMO ocurre en un solo hilo (libsumo no admite llamadas concurrentes); los pedidos HTTP leen
 instantáneas protegidas por un candado.
 
@@ -65,7 +84,8 @@ Ejemplo de `GET /viajes/v1` (medido el 3-nov-2026):
 }
 ```
 
-Estados del recorrido: `esperando` (aún no entra a la red), `en_ruta`, `llego`, `finalizado`, `reiniciado`.
+Estados del recorrido: `esperando` (aún no entra a la red), `en_ruta`, `llego`, `finalizado`, `reiniciado`. En
+`en_ruta` vienen además `detenido_s`, `adelantos` y `ultimo_adelanto` (ver «Tacos bloqueados»).
 
 ## Precisión de la cuenta regresiva
 
@@ -89,7 +109,8 @@ un mínimo (el verde mínimo). Cuando se incorpore, `exacto` pasa a `false` y la
 ## Pruebas
 
 `tests/test_simulacion.py`: la cuenta regresiva sobre un programa sintético, la predicción contra el cambio real en
-SUMO, el rumbo y el nivel de servicio, y el servicio de punta a punta sobre la red del eje (viajes y proveedor de
+SUMO, el rumbo y el nivel de servicio, que el auto de la app se adelanta a un taco bloqueado y llega (grilla 4x4,
+con autos parados en todas las pistas de una cuadra), y el servicio de punta a punta sobre la red del eje (viajes y proveedor de
 tráfico).
 
 El estado de un acceso usa el enlace que sigue derecho; si el acceso no tiene, el de giro a la derecha y luego a la

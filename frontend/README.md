@@ -194,8 +194,8 @@ Para mostrar la app sin moverse (por ejemplo en una presentación):
    punta reinicia la simulación por unos segundos.
 4. «Iniciar recorrido». Durante el recorrido los ajustes quedan fijos (candado).
 
-En punta tarde el auto puede quedar detenido en un taco bloqueado (Av. Tobalaba); para la demo conviene el horario
-valle. El detalle de este desarrollo, sus decisiones y pendientes está en
+En punta tarde el auto puede quedar detenido en un taco bloqueado (Av. Tobalaba): desde el 4-dic, si lleva más de
+3 minutos simulados detenido, se adelanta al siguiente tramo libre de su ruta y sigue (ver `simulacion/servicio/README.md`). El detalle de este desarrollo, sus decisiones y pendientes está en
 `docs/integracion-app/simular-recorrido-y-ajustes.md` de la rama `simular-ruta-ab`.
 
 ## Cómo ejecutarla

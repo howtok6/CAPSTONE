@@ -8,6 +8,10 @@ expone como un *proveedor de tráfico* que consulta el backend:
   los segundos que faltan para el cambio en cada acceso;
 - tráfico: velocidad media y vehículos por calle;
 - viajes simulados: un vehículo propio dentro de SUMO, para demos sin moverse.
+  Su ruta se calcula con los tiempos de viaje del momento (tacos incluidos) y, si
+  queda detenido en un taco bloqueado, se adelanta al siguiente tramo libre de su
+  ruta (ver `_destrabar`). Solo afecta a ese vehículo: el resto del tráfico sigue
+  las reglas de la tesis, sin teletransporte.
 
 En producción, este servicio se reemplaza por una fuente real (p. ej. UOCT)
 que cumpla el mismo contrato.
@@ -153,6 +157,12 @@ CADA_TRAFICO_S = 5  # cada cuántos segundos simulados se recalcula el tráfico
 RADIO_CALLE_M = 150  # un punto debe tener una calle para autos a esta distancia
 DISTANCIA_MINIMA_M = 200  # origen y destino más cerca que esto no forman un recorrido
 CANDIDATOS_POR_PUNTO = 4  # arcos cercanos que se prueban en cada extremo
+# Auto de la app en un taco bloqueado. La tesis corre sin teletransporte (--time-to-teleport -1
+# en tsc/sumo_env.py), así que en punta tarde un auto que cae en el bloqueo de Av. Tobalaba
+# quedaba detenido para siempre. Detenido más de ESPERA_MAX_S seguidos (más que un rojo largo
+# de Webster, cuyo ciclo máximo es 120 s), el auto de la app se adelanta al siguiente tramo libre.
+ESPERA_MAX_S = 180
+LIBRE_KMH = 10.0  # un tramo está libre si no tiene autos detenidos o su velocidad media supera esto
 
 
 def dentro_de_poligono(lon: float, lat: float, anillo: list) -> bool:
@@ -207,6 +217,7 @@ class Viaje:
     nombre_destino: str = ""
     estado: str = "esperando"  # esperando | en_ruta | llego | finalizado | reiniciado
     instantanea: dict = field(default_factory=dict)
+    adelantos: list = field(default_factory=list)  # tramos bloqueados que se saltó (ver _destrabar)
 
 
 class SimulacionEnVivo:
@@ -262,6 +273,7 @@ class SimulacionEnVivo:
         self._nombres: dict[str, list] = {}
         self._rutas: list[dict] = []
         self._programas: dict[str, list] = {}
+        self._aristas: list[str] = []  # arcos de la red sin los internos, para cargar tiempos de viaje
 
         # Datos estáticos de la red (se calculan una vez) y dinámicos (cada paso)
         self._semaforos: list[dict] = []
@@ -693,7 +705,10 @@ class SimulacionEnVivo:
         viaje_id, vehiculo = f"v{n}", f"app_{n}"
         ruta_sumo = f"ruta_app_{n}"
         sim.conn.route.add(ruta_sumo, self._rutas[ruta]["edges"])
-        sim.conn.vehicle.add(vehiculo, ruta_sumo, typeID="DEFAULT_VEHTYPE", depart="now")
+        # departPos="free": si la entrada de la calle está tapada por un taco, el auto entra
+        # donde haya espacio en vez de esperar indefinidamente a que se libere.
+        sim.conn.vehicle.add(vehiculo, ruta_sumo, typeID="DEFAULT_VEHTYPE", depart="now",
+                             departLane="best", departPos="free")
         sim.conn.vehicle.setColor(vehiculo, (245, 203, 69, 255))
         v = Viaje(viaje_id, vehiculo, ruta, self._rutas[ruta]["largo_m"], self.destinos_def[ruta][1])
         v.instantanea = self._base(v, sim)
@@ -714,6 +729,7 @@ class SimulacionEnVivo:
         hasta = self._candidatos(lon1, lat1, CANDIDATOS_POR_PUNTO)
         if not hasta:
             raise ValueError(f"el destino no tiene una calle de la red a menos de {RADIO_CALLE_M} m")
+        self._cargar_tiempos_actuales(sim)
         mejor = None
         for o in desde:
             for d in hasta:
@@ -732,7 +748,10 @@ class SimulacionEnVivo:
         viaje_id, vehiculo = f"v{n}", f"app_{n}"
         ruta_sumo = f"ruta_app_{n}"
         sim.conn.route.add(ruta_sumo, arcos)
-        sim.conn.vehicle.add(vehiculo, ruta_sumo, typeID="DEFAULT_VEHTYPE", depart="now")
+        # departPos="free": si la entrada de la calle está tapada por un taco, el auto entra
+        # donde haya espacio en vez de esperar indefinidamente a que se libere.
+        sim.conn.vehicle.add(vehiculo, ruta_sumo, typeID="DEFAULT_VEHTYPE", depart="now",
+                             departLane="best", departPos="free")
         sim.conn.vehicle.setColor(vehiculo, (245, 203, 69, 255))
         v = Viaje(viaje_id, vehiculo, None, mejor.length, nombre)
         v.instantanea = self._base(v, sim)
@@ -758,6 +777,75 @@ class SimulacionEnVivo:
             ],
         }
         return foto
+
+    def _cargar_tiempos_actuales(self, sim) -> None:
+        """Pone como peso de cada calle su tiempo de viaje en este instante, con los tacos.
+
+        findRoute y rerouteTraveltime usan estos pesos globales; sin cargarlos, rutean con la
+        calle vacía y mandan al auto de la app derecho al taco. El resto de los vehículos no
+        rerutea (la demanda trae rutas completas), así que no cambia nada para ellos."""
+        c = sim.conn.edge
+        if not self._aristas:
+            self._aristas = [e for e in c.getIDList() if not e.startswith(":")]
+        for e in self._aristas:
+            c.adaptTraveltime(e, c.getTraveltime(e))
+
+    def _tramo_libre(self, sim, arco: str) -> bool:
+        c = sim.conn.edge
+        return c.getLastStepHaltingNumber(arco) == 0 or c.getLastStepMeanSpeed(arco) * 3.6 >= LIBRE_KMH
+
+    def _lugar_libre(self, sim, arcos: list[str], k: int) -> tuple[str, float]:
+        """Carril del arco k que sigue hacia el arco k+1, y la posición con más espacio en él."""
+        arco = self._red.getEdge(arcos[k])
+        siguiente = arcos[k + 1] if k + 1 < len(arcos) else None
+        carriles = [ln for ln in arco.getLanes() if ln.allows("passenger")] or arco.getLanes()
+        if siguiente:
+            hacia = [ln for ln in carriles if any(cx.getToLane().getEdge().getID() == siguiente for cx in ln.getOutgoing())]
+            carriles = hacia or carriles
+        carril = carriles[0]
+        largo = carril.getLength()
+        ocupado = sorted(sim.conn.vehicle.getLanePosition(v) for v in sim.conn.lane.getLastStepVehicleIDs(carril.getID()))
+        bordes = [0.0] + ocupado + [largo]
+        a, b = max(zip(bordes, bordes[1:]), key=lambda par: par[1] - par[0])
+        return carril.getID(), min(max((a + b) / 2, 1.0), max(largo - 1.0, 0.5))
+
+    def _destrabar(self, sim, v: Viaje) -> None:
+        """Si el auto de la app lleva más de ESPERA_MAX_S detenido, lo pasa al siguiente tramo
+        libre de su ruta (o al último, si todo lo que queda está bloqueado)."""
+        c = sim.conn.vehicle
+        espera = c.getWaitingTime(v.vehiculo)
+        if espera < ESPERA_MAX_S:
+            return
+        arcos = list(c.getRoute(v.vehiculo))
+        i = max(c.getRouteIndex(v.vehiculo), 0)
+        if i >= len(arcos) - 1:
+            return  # ya está en el último tramo: el bloqueo es el destino mismo
+        k = next((j for j in range(i + 1, len(arcos)) if self._tramo_libre(sim, arcos[j])), len(arcos) - 1)
+        carril, posicion = self._lugar_libre(sim, arcos, k)
+        desde = self._nombre_de_arco(arcos[i]) or arcos[i]
+        saltados = sum(self._red.getEdge(e).getLength() for e in arcos[i:k]) - c.getLanePosition(v.vehiculo) + posicion
+        c.moveTo(v.vehiculo, carril, posicion)
+        v.adelantos.append({
+            "tiempo_sim": sim.time,
+            "desde": desde,
+            "hasta": self._nombre_de_arco(arcos[k]) or arcos[k],
+            "metros": round(max(saltados, 0.0)),
+            "detenido_s": round(espera),
+        })
+        log.info("viaje %s: %.0f s detenido en %s, se adelanta %d m hasta %s", v.id, espera, desde,
+                 v.adelantos[-1]["metros"], v.adelantos[-1]["hasta"])
+
+    def _restante(self, sim, v: Viaje) -> float:
+        """Metros que faltan por la ruta (no por el odómetro, que no sabe de los adelantos)."""
+        c = sim.conn.vehicle
+        arcos = c.getRoute(v.vehiculo)
+        i = c.getRouteIndex(v.vehiculo)
+        if i < 0:
+            return v.largo_m
+        resto = sum(self._red.getEdge(e).getLength() for e in arcos[i + 1:])
+        if c.getRoadID(v.vehiculo) == arcos[i]:
+            resto += max(0.0, self._red.getEdge(arcos[i]).getLength() - c.getLanePosition(v.vehiculo))
+        return resto
 
     def _nombre_de_arco(self, arco_id: str) -> str:
         if not self._red.hasEdge(arco_id):
@@ -800,6 +888,8 @@ class SimulacionEnVivo:
                 v.estado = "llego"
             elif v.vehiculo in salieron:
                 v.estado = "en_ruta"
+            if v.estado == "en_ruta":
+                self._destrabar(sim, v)
             foto = self._base(v, sim)
             if v.estado == "en_ruta":
                 foto.update(self._medir(sim, v))
@@ -831,8 +921,12 @@ class SimulacionEnVivo:
         foto = {
             "posicion": {"lat": round(lat, 6), "lon": round(lon, 6)},
             "velocidad_kmh": round(c.vehicle.getSpeed(v.vehiculo) * 3.6, 1),
-            "distancia_restante_m": round(max(0.0, v.largo_m - c.vehicle.getDistance(v.vehiculo))),
+            "distancia_restante_m": round(min(v.largo_m, self._restante(sim, v))),
             "proximo_semaforo": None,
+            # Segundos que lleva detenido y tramos bloqueados que se saltó (ver _destrabar).
+            "detenido_s": round(c.vehicle.getWaitingTime(v.vehiculo)),
+            "adelantos": len(v.adelantos),
+            "ultimo_adelanto": v.adelantos[-1] if v.adelantos else None,
         }
         siguientes = c.vehicle.getNextTLS(v.vehiculo)
         if siguientes:

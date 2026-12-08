@@ -74,11 +74,14 @@ simulada…») y no inicia el recorrido.
 
 ## 6. Limitaciones conocidas y pendientes
 
-- **Taco bloqueado en punta tarde.** Hacia el minuto 30 simulado se forma un bloqueo en Av. Tobalaba. Como la tesis
-  desactiva el teletransporte de SUMO (`--time-to-teleport -1` en `simulacion/experimentos/src/tsc/sumo_env.py`), un auto que
-  cae ahí queda detenido para siempre. Reproducido con Guillermo Acuña → Martín de Zamora. En valle casi no pasa.
-  **Pendiente (sin implementar):** que solo el auto de la app calcule la ruta con los tacos actuales y, si queda
-  detenido mucho rato, se adelante al tramo libre siguiente. No afectaría los resultados de la tesis.
+- **Taco bloqueado en punta tarde (resuelto el 4-dic).** Hacia el minuto 30 simulado se forma un bloqueo en Av.
+  Tobalaba. Como la tesis desactiva el teletransporte de SUMO (`--time-to-teleport -1` en
+  `simulacion/experimentos/src/tsc/sumo_env.py`), un auto que caía ahí quedaba detenido para siempre (Guillermo Acuña →
+  Martín de Zamora: 1.835 s detenido a 594 m del destino, hasta el reinicio). Ahora solo el auto de la app calcula su
+  ruta con los tiempos de viaje del momento, entra donde haya espacio y, si lleva más de 180 s simulados detenido, se
+  adelanta al siguiente tramo libre de su ruta; el mismo recorrido llega en el segundo 1.963. Detalle en
+  `simulacion/servicio/README.md` («Tacos bloqueados»). No cambia los resultados de la tesis: el resto del tráfico
+  sigue sin teletransporte.
 - **`sumo-data` fijado (resuelto el 26-nov).** `simulacion/servicio/requirements.txt` ahora fija `sumo-data==1.27.1`;
   antes, en Mac se instalaba la 1.28 y SUMO no arrancaba (faltaba `libproj`).
 - **Docker.** `comunas.geojson` no se copia a la imagen de la simulación; ahí solo se exige que el punto esté cerca

@@ -124,5 +124,7 @@ Pruebas automatizadas (2-dic-2026, todas pasan): `simulacion/experimentos` 36 (p
    (0,5 % de la red), sin efecto apreciable; no se corrigió la red. Se borró `simulacion\experimentos\.venv`
    (6,1 GB, solo torch CUDA, sin uso).
 
-Pendientes menores que siguen abiertos: `flutter analyze` con el Flutter del PATH (3.27) no corre la app (pide Dart
-3.13); el auto de la app puede quedar detenido en el taco de Av. Tobalaba en punta tarde (demo en valle).
+Pendiente menor que sigue abierto: `flutter analyze` con el Flutter del PATH (3.27) no corre la app (pide Dart 3.13).
+Resuelto el 4-dic: el auto de la app ya no queda detenido en el taco de Av. Tobalaba en punta tarde; calcula su ruta
+con los tacos del momento y, tras 180 s detenido, se adelanta al siguiente tramo libre
+(`simulacion/servicio/README.md`, «Tacos bloqueados»). Pruebas del servicio: 9.
