@@ -26,6 +26,7 @@ proyecto (escenario Las Condes + Providencia, app «Vía», backend Go y servici
 | [`integracion-app/levantar-en-otro-pc.md`](integracion-app/levantar-en-otro-pc.md) | Levantar backend, simulación y la app web en un PC nuevo; red local, celular y problemas comunes. |
 | [`integracion-app/endpoints.md`](integracion-app/endpoints.md) | Endpoints que usa la app, con ejemplos ejecutables y respuestas esperadas. Prueba de humo en `backend/via-api/pruebas/`. |
 | [`integracion-app/simular-recorrido-y-ajustes.md`](integracion-app/simular-recorrido-y-ajustes.md) | Recorridos simulados A → B y ajustes de velocidad y horario para la demo (24 y 25-nov). |
+| [`integracion-app/simulaciones-fijas.md`](integracion-app/simulaciones-fijas.md) | Apartado «Simulaciones fijas» para la presentación: desvíos según la congestión y semáforos adaptativos, grabados en SUMO (8-dic). |
 | [`../backend/via-api/README.md`](../backend/via-api/README.md) | Contrato de la API `/v1`. |
 | [`../simulacion/servicio/README.md`](../simulacion/servicio/README.md) | Servicio de simulación: el proveedor de tráfico del entorno de pruebas. |
 | [`../frontend/README.md`](../frontend/README.md) | App «Vía»: cómo ejecutarla y su historial de cambios. |

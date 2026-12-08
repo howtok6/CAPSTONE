@@ -36,10 +36,12 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import 'hora_salida.dart';
 import 'mapa_low_poly.dart';
+import 'mapa_simulacion.dart';
 import 'permiso_ubicacion.dart';
 import 'proponer_ruta.dart';
 import 'recientes.dart';
 import 'rutas_osm.dart';
+import 'simulaciones_fijas_page.dart';
 import 'tema.dart';
 import 'ubicacion.dart';
 import 'via_api.dart';
@@ -169,6 +171,7 @@ class MobilityPage extends StatefulWidget {
     this.enrutador,
     this.ubicacion,
     this.constructorMapa,
+    this.constructorMapaSimulacion,
     this.recorridosDemo = false,
     this.historial,
   });
@@ -194,6 +197,9 @@ class MobilityPage extends StatefulWidget {
   /// Mapa de la pantalla principal y de «Proponer ruta»; null usa el mapa 3D
   /// low poly (MapLibre).
   final ConstructorMapa? constructorMapa;
+
+  /// Mapa de «Simulaciones fijas»; null usa MapLibre.
+  final ConstructorMapaSimulacion? constructorMapaSimulacion;
   @override
   State<MobilityPage> createState() => _MobilityPageState();
 }
@@ -1304,8 +1310,19 @@ class _MobilityPageState extends State<MobilityPage> {
             children: [
               Row(
                 children: [
-                  if (!capasAbiertas) botonCapas(),
-                  const Spacer(),
+                  if (!capasAbiertas) ...[
+                    botonCapas(),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: capasAbiertas || navigating
+                          ? const SizedBox.shrink()
+                          : botonSimulacionesFijas(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   botonRecentrar(),
                 ],
               ),
@@ -1423,7 +1440,12 @@ class _MobilityPageState extends State<MobilityPage> {
         child: PointerInterceptor(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
+              if (!navigating) ...[
+                botonSimulacionesFijas(),
+                const SizedBox(height: 10),
+              ],
               if (!capasAbiertas) ...[botonCapas(), const SizedBox(height: 10)],
               botonRecentrar(),
             ],
@@ -1546,6 +1568,22 @@ class _MobilityPageState extends State<MobilityPage> {
             icon: const Icon(Icons.add_road_rounded, size: 18),
             label: const Text(
               'Proponer ruta con paradas',
+              style: TextStyle(fontSize: 12),
+            ),
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const Key('web-fixed-simulations'),
+            onPressed: abrirSimulacionesFijas,
+            style: TextButton.styleFrom(
+              foregroundColor: acento,
+              padding: EdgeInsets.zero,
+            ),
+            icon: const Icon(Icons.slideshow_rounded, size: 18),
+            label: const Text(
+              'Ver simulaciones fijas',
               style: TextStyle(fontSize: 12),
             ),
           ),
@@ -1766,6 +1804,51 @@ class _MobilityPageState extends State<MobilityPage> {
           ),
         ),
       ],
+    ),
+  );
+
+  /// Abre el apartado «Simulaciones fijas» (lib/simulaciones_fijas_page.dart):
+  /// dos recorridos grabados que muestran lo que resuelve Vía. Ocupa toda la
+  /// pantalla, también en la vista web.
+  Future<void> abrirSimulacionesFijas() async {
+    if (buscando) cerrarBusqueda();
+    setState(() => capasAbiertas = false);
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SimulacionesFijasPage(
+          constructorMapa: widget.constructorMapaSimulacion,
+        ),
+      ),
+    );
+  }
+
+  /// Botón «Simulaciones fijas», junto al de capas.
+  Widget botonSimulacionesFijas() => Material(
+    key: const Key('fixed-simulations-button'),
+    color: surface,
+    shape: StadiumBorder(side: BorderSide(color: borde)),
+    child: InkWell(
+      customBorder: const StadiumBorder(),
+      onTap: abrirSimulacionesFijas,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.slideshow_rounded, color: acento, size: 20),
+            const SizedBox(width: 7),
+            const Flexible(
+              child: Text(
+                'Simulaciones fijas',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 

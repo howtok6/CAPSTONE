@@ -198,6 +198,16 @@ En punta tarde el auto puede quedar detenido en un taco bloqueado (Av. Tobalaba)
 3 minutos simulados detenido, se adelanta al siguiente tramo libre de su ruta y sigue (ver `simulacion/servicio/README.md`). El detalle de este desarrollo, sus decisiones y pendientes está en
 `docs/integracion-app/simular-recorrido-y-ajustes.md` de la rama `simular-ruta-ab`.
 
+### Simulaciones fijas (para la presentación)
+
+Botón «Simulaciones fijas» (abajo a la izquierda en el celular; abajo a la derecha y en la tarjeta «¿A dónde vas?» en
+la web). Abre dos recorridos grabados en SUMO que se reproducen sin backend: **Rutas que esquivan la congestión**
+(un auto con Vía se desvía según la congestión; otro sigue la ruta habitual y queda en un taco) y **Semáforos que se
+adaptan al tráfico** (la misma ruta con el programa fijo y con los semáforos IPPO, con las decisiones de cada cruce).
+Mapa con congestión, autos y semáforos; reproducir, pausar, barra de tiempo y 5x a 40x; tocar un auto hace que la
+cámara lo siga. Datos en `assets/simulaciones_fijas/`, generados con
+`simulacion/experimentos/scripts/app/simulaciones_fijas.py`. Detalle: `docs/integracion-app/simulaciones-fijas.md`.
+
 ## Cómo ejecutarla
 
 Requisitos: Flutter con Dart 3.13.5 o superior, e internet para el mapa y las rutas.
